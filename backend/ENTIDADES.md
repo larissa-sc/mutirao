@@ -53,8 +53,8 @@ erDiagram
         int id PK
         int pedidoId FK
         int itemId FK
-        decimal quantidade "CHECK > 0"
-        string unidade
+        decimal quantidade "opcional; se informada, CHECK > 0"
+        string unidade "opcional"
     }
     HISTORICO_STATUS {
         int id PK
@@ -67,16 +67,16 @@ erDiagram
     }
 ```
 
-**Pedido N-N Item** é resolvida em `PedidoItem`, porque a relação tem atributos (quantidade e unidade).
+**Pedido N-N Item** é resolvida em `PedidoItem`, porque a relação tem atributos (quantidade e unidade quando aplicáveis). Material exige quantidade; serviço aceita quantidade opcional; declaração não usa quantidade/unidade.
 
-| Entidade | Arquivo | Tabela |
-| --- | --- | --- |
-| Usuario | `src/usuarios/usuario.entity.ts` | `usuarios` |
-| Categoria | `src/categorias/categoria.entity.ts` | `categorias` |
-| Item | `src/itens/item.entity.ts` | `itens` |
-| Localizacao | `src/pedidos/localizacao.entity.ts` | `localizacoes` |
-| Pedido | `src/pedidos/pedido.entity.ts` | `pedidos` |
-| PedidoItem | `src/pedidos/pedido-item.entity.ts` | `pedido_itens` |
+| Entidade        | Arquivo                                  | Tabela             |
+| --------------- | ---------------------------------------- | ------------------ |
+| Usuario         | `src/usuarios/usuario.entity.ts`         | `usuarios`         |
+| Categoria       | `src/categorias/categoria.entity.ts`     | `categorias`       |
+| Item            | `src/itens/item.entity.ts`               | `itens`            |
+| Localizacao     | `src/pedidos/localizacao.entity.ts`      | `localizacoes`     |
+| Pedido          | `src/pedidos/pedido.entity.ts`           | `pedidos`          |
+| PedidoItem      | `src/pedidos/pedido-item.entity.ts`      | `pedido_itens`     |
 | HistoricoStatus | `src/pedidos/historico-status.entity.ts` | `historico_status` |
 
 ## Banco de dados e migrações
@@ -92,12 +92,12 @@ npm run seed -w backend               # dados de exemplo
 npm run start:dev -w backend          # http://localhost:3000/api/docs
 ```
 
-| Script | O que faz |
-| --- | --- |
-| `migration:generate -- src/migracoes/Nome` | Gera uma migração a partir da diferença entre as entidades e o banco |
-| `migration:run` | Aplica as migrações pendentes |
-| `migration:revert` | Desfaz a última migração |
-| `seed` | Popula usuários, categorias, itens e pedidos de exemplo (pode rodar mais de uma vez) |
+| Script                                     | O que faz                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `migration:generate -- src/migracoes/Nome` | Gera uma migração a partir da diferença entre as entidades e o banco                 |
+| `migration:run`                            | Aplica as migrações pendentes                                                        |
+| `migration:revert`                         | Desfaz a última migração                                                             |
+| `seed`                                     | Popula usuários, categorias, itens e pedidos de exemplo (pode rodar mais de uma vez) |
 
 As migrações ficam em `src/migracoes/`.
 
@@ -112,5 +112,5 @@ npm run test:e2e -w backend    # ponta a ponta contra o PostgreSQL (exige docker
 
 - As propriedades de relação usam `Relation<T>`. Isso evita erro de importação circular em ESM, porque `Pedido`, `Usuario` e `PedidoItem` se referenciam.
 - Os enums usam `simple-enum`, que guarda o valor como texto.
-- As regras de negócio (campos por tipo de pedido, transições de status e permissões) ficam nos *services* e em `status-pedido.regras.ts`, não nos controllers nem nas entidades.
+- As regras de negócio (campos por tipo de pedido, transições de status e permissões) ficam nos _services_ e em `status-pedido.regras.ts`, não nos controllers nem nas entidades.
 - O Windows pode bloquear os atalhos do `npm run` e do `oxlint --type-aware` em algumas máquinas (`Acesso negado`). Chamar o programa direto com `node ../node_modules/<pacote>/...` contorna o problema.

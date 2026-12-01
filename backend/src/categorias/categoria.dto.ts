@@ -13,7 +13,7 @@ export class CriarCategoriaDto {
   @ApiProperty({
     enum: TipoCategoria,
     description:
-      'material: itens do catálogo · servico: máquina (exige localização) · documento: declaração',
+      'material: um ou mais itens e quantidades · serviço: um item, quantidade opcional e localização · documento: um tipo de declaração',
   })
   @IsEnum(TipoCategoria)
   tipo: TipoCategoria;

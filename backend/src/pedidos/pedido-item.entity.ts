@@ -13,10 +13,11 @@ import { Item } from '../itens/item.entity.js';
 import { Pedido } from './pedido.entity.js';
 
 // Lado "muitos" de Pedido N-N Item: cada linha diz quanto de um item foi
-// pedido. Não existe sem o pedido.
+// pedido. Quantidade e unidade se aplicam a materiais e, opcionalmente,
+// à quantidade de serviços; declarações não têm medida.
 @Entity('pedido_itens')
 @Unique(['pedidoId', 'itemId'])
-@Check('"quantidade" > 0')
+@Check('"quantidade" IS NULL OR "quantidade" > 0')
 export class PedidoItem {
   @PrimaryGeneratedColumn()
   id: number;
@@ -46,10 +47,11 @@ export class PedidoItem {
     type: 'numeric',
     precision: 12,
     scale: 2,
+    nullable: true,
     transformer: numeroTransformer,
   })
-  quantidade: number;
+  quantidade: number | null;
 
-  @Column({ type: 'varchar', length: 30 })
-  unidade: string;
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  unidade: string | null;
 }

@@ -177,10 +177,14 @@ describe('Entidades do domínio', () => {
       ]);
     });
 
-    it('exige quantidade maior que zero (CHECK)', () => {
+    it('permite quantidade nula e, se informada, exige valor maior que zero', () => {
       const meta = ds.getMetadata(PedidoItem);
+      expect(meta.findColumnWithPropertyName('quantidade')?.isNullable).toBe(
+        true,
+      );
+      expect(meta.findColumnWithPropertyName('unidade')?.isNullable).toBe(true);
       expect(meta.checks.map((c) => c.expression)).toContain(
-        '"quantidade" > 0',
+        '"quantidade" IS NULL OR "quantidade" > 0',
       );
     });
   });

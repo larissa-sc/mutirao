@@ -62,6 +62,8 @@ const ITENS = [
   { nome: 'Enxada', unidadePadrao: 'unidade' },
   { nome: 'Foice', unidadePadrao: 'unidade' },
   { nome: 'Carrinho de mão', unidadePadrao: 'unidade' },
+  { nome: 'Serviço de patrol', unidadePadrao: 'hora' },
+  { nome: 'Declaração de morador', unidadePadrao: 'unidade' },
 ];
 
 async function garantir<T extends { id: number }>(
@@ -89,7 +91,7 @@ interface PedidoExemplo {
   descricao?: string;
   dataDesejada?: string;
   localizacao?: { latitude: number; longitude: number };
-  itens?: { item: Item; quantidade: number }[];
+  itens?: { item: Item; quantidade?: number }[];
   // Caminho de status até o estado final, feito pela Associação.
   caminho?: { status: StatusPedido; observacao?: string }[];
   responsavel: Usuario;
@@ -105,13 +107,21 @@ async function criarPedido(em: EntityManager, p: PedidoExemplo) {
       dataDesejada: p.dataDesejada ?? null,
       status: StatusPedido.SOLICITADO,
       localizacao: p.localizacao ? em.create(Localizacao, p.localizacao) : null,
-      itens: (p.itens ?? []).map(({ item, quantidade }) =>
-        em.create(PedidoItem, {
+      itens: (p.itens ?? []).map(({ item, quantidade }) => {
+        const quantidadeDaLinha =
+          p.categoria.tipo === TipoCategoria.DOCUMENTO
+            ? null
+            : (quantidade ?? null);
+        return em.create(PedidoItem, {
           itemId: item.id,
-          quantidade,
-          unidade: item.unidadePadrao,
-        }),
-      ),
+          quantidade: quantidadeDaLinha,
+          unidade:
+            p.categoria.tipo === TipoCategoria.DOCUMENTO ||
+            quantidadeDaLinha === null
+              ? null
+              : item.unidadePadrao,
+        });
+      }),
     }),
   );
 
@@ -180,6 +190,7 @@ async function semear() {
       categoria: categorias.get('Serviço de patrol')!,
       titulo: 'Rodagem do ramal de acesso',
       descricao: 'Trecho com buracos, da porteira até a casa de farinha.',
+      itens: [{ item: itens.get('Serviço de patrol')! }],
       localizacao: { latitude: -8.124321, longitude: -34.986543 },
       caminho: [
         { status: StatusPedido.EM_ANALISE },
@@ -195,6 +206,7 @@ async function semear() {
       categoria: categorias.get('Declaração')!,
       titulo: 'Declaração de morador',
       descricao: 'Para apresentar em banco.',
+      itens: [{ item: itens.get('Declaração de morador')! }],
       caminho: [
         { status: StatusPedido.EM_ANALISE },
         {

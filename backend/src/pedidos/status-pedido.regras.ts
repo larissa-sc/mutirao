@@ -60,7 +60,7 @@ export function validarPermissao(
 
 export interface DadosPedido {
   tipo: TipoCategoria;
-  quantidadeDeItens: number;
+  itens: { quantidade?: number | null; unidade?: string | null }[];
   temLocalizacao: boolean;
 }
 
@@ -68,16 +68,32 @@ export interface DadosPedido {
 // Devolve um objeto campo -> mensagens, vazio se está tudo certo.
 export function validarPreenchimento({
   tipo,
-  quantidadeDeItens,
+  itens,
   temLocalizacao,
 }: DadosPedido): Record<string, string[]> {
   const erros: Record<string, string[]> = {};
 
-  if (tipo === TipoCategoria.MATERIAL && quantidadeDeItens === 0) {
+  if (tipo === TipoCategoria.MATERIAL && itens.length === 0) {
     erros.itens = ['Informe ao menos um item para pedidos de material.'];
   }
-  if (tipo !== TipoCategoria.MATERIAL && quantidadeDeItens > 0) {
-    erros.itens = ['Itens só se aplicam a pedidos de material.'];
+  if (
+    tipo === TipoCategoria.MATERIAL &&
+    itens.some((item) => item.quantidade == null)
+  ) {
+    erros.itens = ['Informe a quantidade para cada item de material.'];
+  }
+  if (tipo !== TipoCategoria.MATERIAL && itens.length !== 1) {
+    erros.itens = [
+      `Informe exatamente um item para pedidos de ${tipo === TipoCategoria.SERVICO ? 'serviço' : 'declaração'}.`,
+    ];
+  }
+  if (
+    tipo === TipoCategoria.DOCUMENTO &&
+    itens.some((item) => item.quantidade != null || item.unidade != null)
+  ) {
+    erros.itens = [
+      'Quantidade e unidade não se aplicam a pedidos de declaração.',
+    ];
   }
   if (tipo === TipoCategoria.SERVICO && !temLocalizacao) {
     erros.localizacao = [

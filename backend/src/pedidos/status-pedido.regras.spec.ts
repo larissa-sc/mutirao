@@ -92,18 +92,25 @@ describe('Permissão para mudar o status', () => {
 });
 
 describe('Preenchimento por tipo de pedido', () => {
-  it('material exige ao menos um item', () => {
+  it('material exige ao menos um item e quantidade em cada linha', () => {
     expect(
       validarPreenchimento({
         tipo: T.MATERIAL,
-        quantidadeDeItens: 0,
+        itens: [],
         temLocalizacao: false,
       }),
     ).toHaveProperty('itens');
     expect(
       validarPreenchimento({
         tipo: T.MATERIAL,
-        quantidadeDeItens: 2,
+        itens: [{ quantidade: 2 }, {}],
+        temLocalizacao: false,
+      }),
+    ).toHaveProperty('itens');
+    expect(
+      validarPreenchimento({
+        tipo: T.MATERIAL,
+        itens: [{ quantidade: 2 }, { quantidade: 3 }],
         temLocalizacao: false,
       }),
     ).toEqual({});
@@ -113,16 +120,16 @@ describe('Preenchimento por tipo de pedido', () => {
     expect(
       validarPreenchimento({
         tipo: T.MATERIAL,
-        quantidadeDeItens: 1,
+        itens: [{ quantidade: 1 }],
         temLocalizacao: true,
       }),
     ).toEqual({});
   });
 
-  it('serviço exige localização e não aceita itens', () => {
+  it('serviço exige exatamente um item e localização; quantidade é opcional', () => {
     const erros = validarPreenchimento({
       tipo: T.SERVICO,
-      quantidadeDeItens: 1,
+      itens: [],
       temLocalizacao: false,
     });
     expect(erros).toHaveProperty('localizacao');
@@ -130,23 +137,44 @@ describe('Preenchimento por tipo de pedido', () => {
     expect(
       validarPreenchimento({
         tipo: T.SERVICO,
-        quantidadeDeItens: 0,
+        itens: [{}],
         temLocalizacao: true,
       }),
     ).toEqual({});
+    expect(
+      validarPreenchimento({
+        tipo: T.SERVICO,
+        itens: [{ quantidade: 3 }],
+        temLocalizacao: true,
+      }),
+    ).toEqual({});
+    expect(
+      validarPreenchimento({
+        tipo: T.SERVICO,
+        itens: [{ quantidade: 3 }, { quantidade: 1 }],
+        temLocalizacao: true,
+      }),
+    ).toHaveProperty('itens');
   });
 
-  it('declaração não aceita itens nem localização', () => {
+  it('declaração exige um item sem quantidade/unidade e não aceita localização', () => {
     const erros = validarPreenchimento({
       tipo: T.DOCUMENTO,
-      quantidadeDeItens: 1,
+      itens: [{ quantidade: 1, unidade: 'unidade' }],
       temLocalizacao: true,
     });
     expect(Object.keys(erros).sort()).toEqual(['itens', 'localizacao']);
     expect(
       validarPreenchimento({
         tipo: T.DOCUMENTO,
-        quantidadeDeItens: 0,
+        itens: [],
+        temLocalizacao: false,
+      }),
+    ).toHaveProperty('itens');
+    expect(
+      validarPreenchimento({
+        tipo: T.DOCUMENTO,
+        itens: [{}],
         temLocalizacao: false,
       }),
     ).toEqual({});

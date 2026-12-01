@@ -48,14 +48,19 @@ export class ItemDoPedidoDto {
   @Min(1)
   itemId: number;
 
-  @ApiProperty({ example: 20 })
+  @ApiPropertyOptional({
+    example: 20,
+    description: 'Obrigatória para materiais; opcional para serviços',
+  })
+  @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
-  quantidade: number;
+  quantidade?: number;
 
   @ApiPropertyOptional({
     example: 'kg',
-    description: 'Se omitida, usa a unidade padrão do item',
+    description:
+      'Para material (ou serviço com quantidade), se omitida usa a unidade padrão; não se aplica a declaração',
   })
   @IsOptional()
   @IsString()
@@ -209,8 +214,10 @@ export class ItemResumo {
 
 export class ItemPedidoResposta {
   @ApiProperty({ type: ItemResumo }) item: ItemResumo;
-  @ApiProperty() quantidade: number;
-  @ApiProperty() unidade: string;
+  @ApiProperty({ type: Number, nullable: true })
+  quantidade: number | null;
+  @ApiProperty({ type: String, nullable: true })
+  unidade: string | null;
 }
 
 export class PedidoResposta {

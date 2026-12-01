@@ -198,6 +198,11 @@ describe('API (e2e)', () => {
       .send({ nome: `Serv E2E ${sufixo}`, tipo: 'servico' })
       .expect(201);
     criados.categorias.push(cat.body.id);
+    const item = await http
+      .post('/api/itens')
+      .send({ nome: `Serviço E2E ${sufixo}`, unidadePadrao: 'serviço' })
+      .expect(201);
+    criados.itens.push(item.body.id);
 
     const pedido = await http
       .post('/api/pedidos')
@@ -205,10 +210,16 @@ describe('API (e2e)', () => {
         autorId: morador.id,
         categoriaId: cat.body.id,
         titulo: 'Patrol E2E',
+        itens: [{ itemId: item.body.id }],
         localizacao: { latitude: -8.1, longitude: -34.9 },
       })
       .expect(201);
     criados.pedidos.push(pedido.body.id);
+    expect(pedido.body.itens[0]).toMatchObject({
+      item: { id: item.body.id },
+      quantidade: null,
+      unidade: null,
+    });
     const base = `/api/pedidos/${pedido.body.id}`;
 
     await http
@@ -253,6 +264,11 @@ describe('API (e2e)', () => {
       .send({ nome: `Trator E2E ${sufixo}`, tipo: 'servico' })
       .expect(201);
     criados.categorias.push(cat.body.id);
+    const item = await http
+      .post('/api/itens')
+      .send({ nome: `Trator E2E ${sufixo}`, unidadePadrao: 'hora' })
+      .expect(201);
+    criados.itens.push(item.body.id);
 
     const semLocal = await http
       .post('/api/pedidos')
@@ -270,10 +286,16 @@ describe('API (e2e)', () => {
         autorId: morador.id,
         categoriaId: cat.body.id,
         titulo: 'Trator E2E',
+        itens: [{ itemId: item.body.id }],
         localizacao: { latitude: -8, longitude: -35 },
       })
       .expect(201);
     criados.pedidos.push(pedido.body.id);
+    expect(pedido.body.itens[0]).toMatchObject({
+      item: { id: item.body.id },
+      quantidade: null,
+      unidade: null,
+    });
 
     const cancelado = await http
       .patch(`/api/pedidos/${pedido.body.id}/status`)
@@ -281,6 +303,50 @@ describe('API (e2e)', () => {
       .expect(200);
     expect(cancelado.body.status).toBe('cancelado');
     await http.get('/api/pedidos/99999999').expect(404);
+  });
+
+  it('pedido de declaração exige o tipo de declaração sem quantidade ou unidade', async () => {
+    const http = request(app.getHttpServer());
+    const cat = await http
+      .post('/api/categorias')
+      .send({ nome: `Declaração E2E ${sufixo}`, tipo: 'documento' })
+      .expect(201);
+    criados.categorias.push(cat.body.id);
+    const item = await http
+      .post('/api/itens')
+      .send({
+        nome: `Declaração de morador E2E ${sufixo}`,
+        unidadePadrao: 'unidade',
+      })
+      .expect(201);
+    criados.itens.push(item.body.id);
+
+    const semTipo = await http
+      .post('/api/pedidos')
+      .send({
+        autorId: morador.id,
+        categoriaId: cat.body.id,
+        titulo: 'Declaração de morador',
+      })
+      .expect(400);
+    expect(semTipo.body).toHaveProperty('itens');
+
+    const pedido = await http
+      .post('/api/pedidos')
+      .send({
+        autorId: morador.id,
+        categoriaId: cat.body.id,
+        titulo: 'Declaração de morador',
+        descricao: 'Para apresentar em banco.',
+        itens: [{ itemId: item.body.id }],
+      })
+      .expect(201);
+    criados.pedidos.push(pedido.body.id);
+    expect(pedido.body.itens[0]).toMatchObject({
+      item: { id: item.body.id },
+      quantidade: null,
+      unidade: null,
+    });
   });
 
   it('serve o Swagger e o schema OpenAPI com as rotas dos três recursos', async () => {

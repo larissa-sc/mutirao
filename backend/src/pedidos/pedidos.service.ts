@@ -8,6 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { Categoria } from '../categorias/categoria.entity.js';
+import { TipoCategoria } from '../categorias/tipo-categoria.enum.js';
 import {
   deslocamento,
   montarPagina,
@@ -108,12 +109,8 @@ export class PedidosService {
     }
 
     const itensDoPedido = dto.itens ?? [];
-    this.exigirPreenchimento(
-      categoria,
-      itensDoPedido.length,
-      !!dto.localizacao,
-    );
-    const linhas = await this.montarLinhas(itensDoPedido);
+    this.exigirPreenchimento(categoria, itensDoPedido, !!dto.localizacao);
+    const linhas = await this.montarLinhas(itensDoPedido, categoria.tipo);
 
     const id = await this.dataSource.transaction(async (em) => {
       const pedido = em.create(Pedido, {
@@ -154,17 +151,13 @@ export class PedidosService {
     }
 
     // As regras por tipo valem para o pedido já com as mudanças aplicadas.
-    const quantidadeDeItens = dto.itens
-      ? dto.itens.length
-      : pedido.itens.length;
+    const itensDoPedido = dto.itens ?? pedido.itens;
     const temLocalizacao =
       dto.localizacao !== undefined ? !!dto.localizacao : !!pedido.localizacao;
-    this.exigirPreenchimento(
-      pedido.categoria,
-      quantidadeDeItens,
-      temLocalizacao,
-    );
-    const linhas = dto.itens ? await this.montarLinhas(dto.itens) : null;
+    this.exigirPreenchimento(pedido.categoria, itensDoPedido, temLocalizacao);
+    const linhas = dto.itens
+      ? await this.montarLinhas(dto.itens, pedido.categoria.tipo)
+      : null;
 
     await this.dataSource.transaction(async (em) => {
       if (dto.titulo !== undefined) pedido.titulo = dto.titulo;
@@ -290,12 +283,12 @@ export class PedidosService {
 
   private exigirPreenchimento(
     categoria: Categoria,
-    quantidadeDeItens: number,
+    itens: { quantidade?: number | null; unidade?: string | null }[],
     temLocalizacao: boolean,
   ): void {
     const erros = validarPreenchimento({
       tipo: categoria.tipo,
-      quantidadeDeItens,
+      itens,
       temLocalizacao,
     });
     if (Object.keys(erros).length > 0) {
@@ -306,7 +299,14 @@ export class PedidosService {
   // Confere o catálogo e completa a unidade com a padrão do item.
   private async montarLinhas(
     itens: ItemDoPedidoDto[],
-  ): Promise<{ itemId: number; quantidade: number; unidade: string }[]> {
+    tipo: Categoria['tipo'],
+  ): Promise<
+    {
+      itemId: number;
+      quantidade: number | null;
+      unidade: string | null;
+    }[]
+  > {
     if (itens.length === 0) {
       return [];
     }
@@ -325,8 +325,13 @@ export class PedidosService {
     }
     return itens.map((i) => ({
       itemId: i.itemId,
-      quantidade: i.quantidade,
-      unidade: i.unidade ?? porId.get(i.itemId)!.unidadePadrao,
+      quantidade:
+        tipo === TipoCategoria.DOCUMENTO ? null : (i.quantidade ?? null),
+      unidade:
+        tipo === TipoCategoria.DOCUMENTO
+          ? null
+          : (i.unidade ??
+            (i.quantidade == null ? null : porId.get(i.itemId)!.unidadePadrao)),
     }));
   }
 }
