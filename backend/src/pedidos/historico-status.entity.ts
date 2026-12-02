@@ -24,8 +24,8 @@ export class HistoricoStatus {
   @JoinColumn({ name: 'pedidoId' })
   pedido: Relation<Pedido>;
 
-  @Column()
-  pedidoId: number;
+  @Column({ type: 'uuid' })
+  pedidoId: string;
 
   // `null` no primeiro registro (criação do pedido).
   @Column({ type: 'simple-enum', enum: StatusPedido, nullable: true })
@@ -48,6 +48,6 @@ export class HistoricoStatus {
   @Column()
   responsavelId: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   data: Date;
 }

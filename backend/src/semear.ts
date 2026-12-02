@@ -55,18 +55,30 @@ const CATEGORIAS = [
 ];
 
 const ITENS = [
-  { nome: 'Semente de milho', unidadePadrao: 'kg' },
-  { nome: 'Semente de feijão', unidadePadrao: 'kg' },
-  { nome: 'Adubo orgânico', unidadePadrao: 'saco' },
-  { nome: 'Adubo NPK', unidadePadrao: 'saco' },
-  { nome: 'Enxada', unidadePadrao: 'unidade' },
-  { nome: 'Foice', unidadePadrao: 'unidade' },
-  { nome: 'Carrinho de mão', unidadePadrao: 'unidade' },
-  { nome: 'Serviço de patrol', unidadePadrao: 'hora' },
-  { nome: 'Declaração de morador', unidadePadrao: 'unidade' },
+  { nome: 'Semente de milho', unidadePadrao: 'kg', categoria: 'Sementes' },
+  { nome: 'Semente de feijão', unidadePadrao: 'kg', categoria: 'Sementes' },
+  { nome: 'Adubo orgânico', unidadePadrao: 'saco', categoria: 'Adubo' },
+  { nome: 'Adubo NPK', unidadePadrao: 'saco', categoria: 'Adubo' },
+  { nome: 'Enxada', unidadePadrao: 'unidade', categoria: 'Ferramentas' },
+  { nome: 'Foice', unidadePadrao: 'unidade', categoria: 'Ferramentas' },
+  {
+    nome: 'Carrinho de mão',
+    unidadePadrao: 'unidade',
+    categoria: 'Ferramentas',
+  },
+  {
+    nome: 'Serviço de patrol',
+    unidadePadrao: 'hora',
+    categoria: 'Serviço de patrol',
+  },
+  {
+    nome: 'Declaração de morador',
+    unidadePadrao: 'unidade',
+    categoria: 'Declaração',
+  },
 ];
 
-async function garantir<T extends { id: number }>(
+async function garantir<T extends { id: number | string }>(
   em: EntityManager,
   classe: new () => T,
   chave: keyof T,
@@ -162,7 +174,15 @@ async function semear() {
   await dataSource.transaction(async (em) => {
     const usuarios = await garantir(em, Usuario, 'email', USUARIOS);
     const categorias = await garantir(em, Categoria, 'nome', CATEGORIAS);
-    const itens = await garantir(em, Item, 'nome', ITENS);
+    const itens = await garantir(
+      em,
+      Item,
+      'nome',
+      ITENS.map(({ categoria, ...item }) => ({
+        ...item,
+        categoriaId: categorias.get(categoria)!.id,
+      })),
+    );
 
     if ((await em.count(Pedido)) > 0) {
       console.log('Já existem pedidos: mantidos como estão.');

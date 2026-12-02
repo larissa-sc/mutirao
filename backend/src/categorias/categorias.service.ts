@@ -10,6 +10,7 @@ import {
   montarPagina,
   type Pagina,
 } from '../common/paginacao.js';
+import { Item } from '../itens/item.entity.js';
 import { Pedido } from '../pedidos/pedido.entity.js';
 import {
   type AtualizarCategoriaDto,
@@ -24,6 +25,7 @@ export class CategoriasService {
   constructor(
     @InjectRepository(Categoria)
     private readonly categorias: Repository<Categoria>,
+    @InjectRepository(Item) private readonly itens: Repository<Item>,
     @InjectRepository(Pedido)
     private readonly pedidos: Repository<Pedido>,
   ) {}
@@ -47,7 +49,7 @@ export class CategoriasService {
     return montarPagina(lista.map(CategoriaResposta.de), total, filtros);
   }
 
-  async buscarUm(id: number): Promise<CategoriaResposta> {
+  async buscarUm(id: string): Promise<CategoriaResposta> {
     return CategoriaResposta.de(await this.obter(id));
   }
 
@@ -58,7 +60,7 @@ export class CategoriasService {
   }
 
   async atualizar(
-    id: number,
+    id: string,
     dto: AtualizarCategoriaDto,
   ): Promise<CategoriaResposta> {
     const categoria = await this.obter(id);
@@ -66,7 +68,12 @@ export class CategoriasService {
       await this.garantirNomeLivre(dto.nome);
     }
     if (dto.tipo && dto.tipo !== categoria.tipo) {
-      // Mudar o tipo mudaria as regras de pedidos já feitos.
+      const itensVinculados = await this.itens.countBy({ categoriaId: id });
+      if (itensVinculados > 0) {
+        throw new ConflictException(
+          'Não é possível mudar o tipo de uma categoria que já tem itens de catálogo.',
+        );
+      }
       const emUso = await this.pedidos.countBy({ categoriaId: id });
       if (emUso > 0) {
         throw new ConflictException(
@@ -78,8 +85,14 @@ export class CategoriasService {
     return CategoriaResposta.de(await this.categorias.save(categoria));
   }
 
-  async remover(id: number): Promise<void> {
+  async remover(id: string): Promise<void> {
     const categoria = await this.obter(id);
+    const temItens = await this.itens.existsBy({ categoriaId: id });
+    if (temItens) {
+      throw new ConflictException(
+        'Não é possível apagar uma categoria que ainda tem itens de catálogo.',
+      );
+    }
     const emUso = await this.pedidos.countBy({ categoriaId: id });
     if (emUso > 0) {
       throw new ConflictException(
@@ -89,7 +102,7 @@ export class CategoriasService {
     await this.categorias.remove(categoria);
   }
 
-  private async obter(id: number): Promise<Categoria> {
+  private async obter(id: string): Promise<Categoria> {
     const categoria = await this.categorias.findOneBy({ id });
     if (!categoria) {
       throw new NotFoundException('Categoria não encontrada.');

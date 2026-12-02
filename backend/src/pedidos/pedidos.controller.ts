@@ -5,7 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -49,7 +49,7 @@ export class PedidosController {
   @Get(':id')
   @ApiOkResponse({ type: PedidoResposta })
   @ApiNotFoundResponse({ description: 'Pedido não encontrado' })
-  buscarUm(@Param('id', ParseIntPipe) id: number) {
+  buscarUm(@Param('id', ParseUUIDPipe) id: string) {
     return this.pedidos.buscarUm(id);
   }
 
@@ -72,7 +72,7 @@ export class PedidosController {
   @ApiNotFoundResponse({ description: 'Pedido não encontrado' })
   @ApiConflictResponse({ description: 'O pedido já saiu de "solicitado"' })
   atualizar(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AtualizarPedidoDto,
   ) {
     return this.pedidos.atualizar(id, dto);
@@ -84,7 +84,7 @@ export class PedidosController {
   @ApiNoContentResponse({ description: 'Pedido removido' })
   @ApiNotFoundResponse({ description: 'Pedido não encontrado' })
   @ApiConflictResponse({ description: 'O pedido já saiu de "solicitado"' })
-  remover(@Param('id', ParseIntPipe) id: number) {
+  remover(@Param('id', ParseUUIDPipe) id: string) {
     return this.pedidos.remover(id);
   }
 
@@ -97,7 +97,7 @@ export class PedidosController {
   @ApiForbiddenResponse({ description: 'Sem permissão para esta mudança' })
   @ApiNotFoundResponse({ description: 'Pedido não encontrado' })
   alterarStatus(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AlterarStatusDto,
   ) {
     return this.pedidos.alterarStatus(id, dto);
@@ -106,7 +106,7 @@ export class PedidosController {
   @Get(':id/historico')
   @ApiOkResponse({ type: [HistoricoResposta] })
   @ApiNotFoundResponse({ description: 'Pedido não encontrado' })
-  historico(@Param('id', ParseIntPipe) id: number) {
+  historico(@Param('id', ParseUUIDPipe) id: string) {
     return this.pedidos.historico(id);
   }
 }

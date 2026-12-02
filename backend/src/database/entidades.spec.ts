@@ -49,7 +49,35 @@ describe('Entidades do domínio', () => {
     ]);
   });
 
+  it('usa UUID nos IDs de recursos expostos em rotas', () => {
+    for (const entidade of [Categoria, Item, Pedido]) {
+      expect(
+        ds.getMetadata(entidade).findColumnWithPropertyName('id')?.type,
+      ).toBe('uuid');
+    }
+  });
+
+  it('usa UUID nas chaves estrangeiras para Categoria, Item e Pedido', () => {
+    for (const [entidade, propriedade] of [
+      [Item, 'categoriaId'],
+      [Pedido, 'categoriaId'],
+      [PedidoItem, 'itemId'],
+      [PedidoItem, 'pedidoId'],
+      [HistoricoStatus, 'pedidoId'],
+    ] as const) {
+      expect(
+        ds.getMetadata(entidade).findColumnWithPropertyName(propriedade)?.type,
+      ).toBe('uuid');
+    }
+  });
+
   describe('Usuario', () => {
+    it('usa timestamptz para a data de criação', () => {
+      expect(
+        ds.getMetadata(Usuario).findColumnWithPropertyName('dataCriacao')?.type,
+      ).toBe('timestamptz');
+    });
+
     it('tem firebaseUid e email únicos e papel morador por padrão', () => {
       const meta = ds.getMetadata(Usuario);
       expect(colunasUnicas(meta)).toEqual(
@@ -84,6 +112,9 @@ describe('Entidades do domínio', () => {
       expect(meta.findColumnWithPropertyName('tipo')?.enum).toEqual(
         Object.values(TipoCategoria),
       );
+      const itens = relacao(meta, 'itens');
+      expect(itens.relationType).toBe('one-to-many');
+      expect(itens.inverseEntityMetadata.target).toBe(Item);
     });
 
     it('item tem nome único e unidade padrão obrigatória', () => {
@@ -92,10 +123,32 @@ describe('Entidades do domínio', () => {
       expect(meta.findColumnWithPropertyName('unidadePadrao')?.isNullable).toBe(
         false,
       );
+      const categoria = relacao(meta, 'categoria');
+      expect(categoria.relationType).toBe('many-to-one');
+      expect(categoria.inverseEntityMetadata.target).toBe(Categoria);
+      expect(categoria.isNullable).toBe(false);
+      expect(categoria.onDelete).toBe('RESTRICT');
     });
   });
 
   describe('Pedido', () => {
+    it('usa timestamptz para os instantes do pedido e do histórico', () => {
+      expect(
+        ds.getMetadata(Pedido).findColumnWithPropertyName('dataCriacao')?.type,
+      ).toBe('timestamptz');
+      expect(
+        ds.getMetadata(Pedido).findColumnWithPropertyName('dataAtualizacao')
+          ?.type,
+      ).toBe('timestamptz');
+      expect(
+        ds.getMetadata(HistoricoStatus).findColumnWithPropertyName('data')
+          ?.type,
+      ).toBe('timestamptz');
+      expect(
+        ds.getMetadata(Pedido).findColumnWithPropertyName('dataDesejada')?.type,
+      ).toBe('date');
+    });
+
     it('pertence a uma categoria e a um autor, ambos obrigatórios e com RESTRICT', () => {
       const meta = ds.getMetadata(Pedido);
       const categoria = relacao(meta, 'categoria');
@@ -111,11 +164,19 @@ describe('Entidades do domínio', () => {
     });
 
     it('tem localização 1:1 opcional, guardando a chave no pedido', () => {
-      const loc = relacao(ds.getMetadata(Pedido), 'localizacao');
+      const meta = ds.getMetadata(Pedido);
+      const loc = relacao(meta, 'localizacao');
       expect(loc.relationType).toBe('one-to-one');
       expect(loc.inverseEntityMetadata.target).toBe(Localizacao);
       expect(loc.isNullable).toBe(true);
       expect(loc.isOwning).toBe(true);
+      const chaveUnica = [
+        ...meta.uniques.map((u) => u.columns),
+        ...meta.indices.filter((i) => i.isUnique).map((i) => i.columns),
+      ].some((colunas) =>
+        colunas.some((coluna) => coluna.propertyName === 'localizacaoId'),
+      );
+      expect(chaveUnica).toBe(true);
     });
 
     it('começa com status solicitado e aceita os sete status do contrato', () => {

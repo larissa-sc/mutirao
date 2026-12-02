@@ -15,6 +15,7 @@ const numeros = (texto: string) => texto.match(/-?\d+(?:\.\d+)?/g) ?? [];
 const MENSAGENS: Record<string, (original: string) => string> = {
   isString: () => 'Deve ser um texto.',
   isInt: () => 'Deve ser um número inteiro.',
+  isUuid: () => 'Deve ser um UUID válido.',
   isNumber: (o) =>
     o.includes('decimal places')
       ? `Use no máximo ${numeros(o)[0]} casas decimais.`

@@ -19,8 +19,8 @@ import { StatusPedido } from './status-pedido.enum.js';
 
 @Entity('pedidos')
 export class Pedido {
-  @PrimaryGeneratedColumn()
-  id: number;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
   // Categoria apagada com pedidos apontando para ela perderia o contexto
   // dos pedidos já feitos: por isso RESTRICT.
@@ -31,8 +31,8 @@ export class Pedido {
   @JoinColumn({ name: 'categoriaId' })
   categoria: Relation<Categoria>;
 
-  @Column()
-  categoriaId: number;
+  @Column({ type: 'uuid' })
+  categoriaId: string;
 
   // Resumo do pedido (ex.: "Sementes para o plantio de março", "Rodagem do
   // ramal", "Declaração de morador").
@@ -77,10 +77,10 @@ export class Pedido {
   })
   status: StatusPedido;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   dataCriacao: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   dataAtualizacao: Date;
 
   // N-N com o catálogo de itens, resolvida em PedidoItem (a relação tem

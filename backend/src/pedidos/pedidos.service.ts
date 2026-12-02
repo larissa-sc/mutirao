@@ -94,7 +94,7 @@ export class PedidosService {
     return montarPagina(lista.map(PedidoResposta.de), total, filtros);
   }
 
-  async buscarUm(id: number): Promise<PedidoResposta> {
+  async buscarUm(id: string): Promise<PedidoResposta> {
     return PedidoResposta.de(await this.obter(id));
   }
 
@@ -110,7 +110,11 @@ export class PedidosService {
 
     const itensDoPedido = dto.itens ?? [];
     this.exigirPreenchimento(categoria, itensDoPedido, !!dto.localizacao);
-    const linhas = await this.montarLinhas(itensDoPedido, categoria.tipo);
+    const linhas = await this.montarLinhas(
+      itensDoPedido,
+      categoria.id,
+      categoria.tipo,
+    );
 
     const id = await this.dataSource.transaction(async (em) => {
       const pedido = em.create(Pedido, {
@@ -142,7 +146,7 @@ export class PedidosService {
   }
 
   async atualizar(
-    id: number,
+    id: string,
     dto: AtualizarPedidoDto,
   ): Promise<PedidoResposta> {
     const pedido = await this.obter(id);
@@ -156,7 +160,11 @@ export class PedidosService {
       dto.localizacao !== undefined ? !!dto.localizacao : !!pedido.localizacao;
     this.exigirPreenchimento(pedido.categoria, itensDoPedido, temLocalizacao);
     const linhas = dto.itens
-      ? await this.montarLinhas(dto.itens, pedido.categoria.tipo)
+      ? await this.montarLinhas(
+          dto.itens,
+          pedido.categoriaId,
+          pedido.categoria.tipo,
+        )
       : null;
 
     await this.dataSource.transaction(async (em) => {
@@ -189,7 +197,7 @@ export class PedidosService {
     return this.buscarUm(id);
   }
 
-  async remover(id: number): Promise<void> {
+  async remover(id: string): Promise<void> {
     const pedido = await this.obter(id);
     if (pedido.status !== StatusPedido.SOLICITADO) {
       throw new ConflictException(MENSAGEM_SO_SOLICITADO);
@@ -204,7 +212,7 @@ export class PedidosService {
   }
 
   async alterarStatus(
-    id: number,
+    id: string,
     dto: AlterarStatusDto,
   ): Promise<PedidoResposta> {
     const pedido = await this.obter(id);
@@ -252,7 +260,7 @@ export class PedidosService {
     return this.buscarUm(id);
   }
 
-  async historico(id: number): Promise<HistoricoResposta[]> {
+  async historico(id: string): Promise<HistoricoResposta[]> {
     if (!(await this.pedidos.existsBy({ id }))) {
       throw new NotFoundException('Pedido não encontrado.');
     }
@@ -264,7 +272,7 @@ export class PedidosService {
     return registros.map(HistoricoResposta.de);
   }
 
-  private async obter(id: number): Promise<Pedido> {
+  private async obter(id: string): Promise<Pedido> {
     const pedido = await this.pedidos.findOne({
       where: { id },
       relations: {
@@ -299,10 +307,11 @@ export class PedidosService {
   // Confere o catálogo e completa a unidade com a padrão do item.
   private async montarLinhas(
     itens: ItemDoPedidoDto[],
+    categoriaId: string,
     tipo: Categoria['tipo'],
   ): Promise<
     {
-      itemId: number;
+      itemId: string;
       quantidade: number | null;
       unidade: string | null;
     }[]
@@ -321,6 +330,15 @@ export class PedidosService {
       throw erroDeCampo(
         'itens',
         `Item(ns) não encontrado(s) no catálogo: ${ausentes.join(', ')}.`,
+      );
+    }
+    const deOutraCategoria = ids.filter(
+      (id) => porId.get(id)?.categoriaId !== categoriaId,
+    );
+    if (deOutraCategoria.length > 0) {
+      throw erroDeCampo(
+        'itens',
+        `Item(ns) não pertencem à categoria selecionada: ${deOutraCategoria.join(', ')}.`,
       );
     }
     return itens.map((i) => ({

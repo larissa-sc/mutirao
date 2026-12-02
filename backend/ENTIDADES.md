@@ -8,6 +8,7 @@ Modelo de dados do Mutirão, com TypeORM e PostgreSQL. As regras de cada entidad
 erDiagram
     USUARIO ||--o{ PEDIDO : "faz (autor)"
     CATEGORIA ||--o{ PEDIDO : classifica
+    CATEGORIA ||--o{ ITEM : cataloga
     PEDIDO |o--o| LOCALIZACAO : "situa (1:0..1)"
     PEDIDO ||--o{ PEDIDO_ITEM : "tem linhas"
     ITEM ||--o{ PEDIDO_ITEM : "aparece em"
@@ -20,15 +21,16 @@ erDiagram
         string nome
         string email UK
         enum papel "morador | associacao"
-        date dataCriacao
+        timestamptz dataCriacao
     }
     CATEGORIA {
-        int id PK
+        uuid id PK
         string nome UK
         enum tipo "material | servico | documento"
     }
     ITEM {
-        int id PK
+        uuid id PK
+        uuid categoriaId FK
         string nome UK
         string unidadePadrao
     }
@@ -38,32 +40,32 @@ erDiagram
         double longitude "CHECK -180..180"
     }
     PEDIDO {
-        int id PK
-        int categoriaId FK
+        uuid id PK
+        uuid categoriaId FK
         string titulo
         text descricao "opcional"
         date dataDesejada "opcional"
         int localizacaoId FK "opcional"
         int autorId FK
         enum status "solicitado..cancelado"
-        date dataCriacao
-        date dataAtualizacao
+        timestamptz dataCriacao
+        timestamptz dataAtualizacao
     }
     PEDIDO_ITEM {
         int id PK
-        int pedidoId FK
-        int itemId FK
+        uuid pedidoId FK
+        uuid itemId FK
         decimal quantidade "opcional; se informada, CHECK > 0"
         string unidade "opcional"
     }
     HISTORICO_STATUS {
         int id PK
-        int pedidoId FK
+        uuid pedidoId FK
         enum statusAnterior "nulo no primeiro"
         enum statusNovo
         text observacao "opcional"
         int responsavelId FK
-        date data
+        timestamptz data
     }
 ```
 

@@ -17,6 +17,7 @@ A documentação interativa fica em **`/api/docs`** (Swagger) e o schema em **`/
 | Prefixo e versão           | `/api` (sem versionamento na Etapa 2)                                                                                                                   |
 | Barra final nas rotas      | NÃO                                                                                                                                                     |
 | Nomes dos campos           | `camelCase`                                                                                                                                             |
+| IDs em rotas e referências | UUID (Categoria, Item e Pedido)                                                                                                                           |
 | Datas                      | ISO 8601 em UTC para data/hora (`2026-09-29T10:30:00Z`) e `AAAA-MM-DD` para `dataDesejada`                                                              |
 | Valores monetários         | Não se aplica                                                                                                                                           |
 | Paginação                  | `{ count, page, pageSize, totalPages, results }`; `?page=` (começa em 1) e `?pageSize=` (padrão 20, **máximo 100**)                                     |
@@ -24,6 +25,8 @@ A documentação interativa fica em **`/api/docs`** (Swagger) e o schema em **`/
 | Validação                  | `400` com `{ "campo": ["mensagem", ...] }`, em português. Campos aninhados usam o caminho (`itens.0.quantidade`). Campo não declarado também é recusado |
 | Demais erros               | `{ "detail": "mensagem" }`: `401` não autenticado, `403` sem permissão, `404` não encontrado, `409` conflito                                            |
 | Relações                   | Aninhadas na leitura (`categoria`, `autor`, `itens`, `localizacao`); na escrita, por id (`categoriaId`, `itemId`)                                       |
+
+IDs malformados em rotas ou em `categoriaId`/`itemId` retornam `400`; UUID bem formado que não existe retorna `404` nas rotas de consulta.
 
 ## Tabela de recursos
 
@@ -42,7 +45,7 @@ Legenda de "Quem pode" (comportamento final, com login): **Qualquer** = qualquer
 |           | GET    | `/api/categorias/{id}`        | Consulta                                                                  | 200                 | Qualquer                                  |
 |           | POST   | `/api/categorias`             | Cria                                                                      | 201                 | Associação                                |
 |           | PATCH  | `/api/categorias/{id}`        | Altera                                                                    | 200                 | Associação                                |
-|           | DELETE | `/api/categorias/{id}`        | Apaga (se sem pedidos)                                                    | 204                 | Associação                                |
+|           | DELETE | `/api/categorias/{id}`        | Apaga (se sem pedidos e sem itens)                                         | 204                 | Associação                                |
 | Item      | GET    | `/api/itens`                  | Lista o catálogo (paginada)                                               | 200                 | Qualquer                                  |
 |           | GET    | `/api/itens/{id}`             | Consulta                                                                  | 200                 | Qualquer                                  |
 |           | POST   | `/api/itens`                  | Cria                                                                      | 201                 | Associação                                |
@@ -69,7 +72,7 @@ O tipo vem da **categoria** escolhida (`tipo` = `material`, `servico` ou `docume
 | `localizacao`                                             |                  opcional                  |                   **obrigatória**                   |                    não se aplica                     |
 | `descricao` (em declaração, a finalidade), `dataDesejada` |                  opcional                  |                      opcional                       |                       opcional                       |
 
-Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catálogo. Em serviço, quantidade e unidade podem ser omitidas; se a quantidade for informada, a unidade omitida usa a unidade padrão. Declarações não têm quantidade nem unidade. O mesmo item não pode se repetir no mesmo pedido.
+Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catálogo. Em serviço, quantidade e unidade podem ser omitidas; se a quantidade for informada, a unidade omitida usa a unidade padrão. Declarações não têm quantidade nem unidade. Cada item pertence a uma categoria e não pode ser usado em pedido de outra categoria. O mesmo item não pode se repetir no mesmo pedido.
 
 ## Estados de status do pedido
 
@@ -97,20 +100,20 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
   "totalPages": 1,
   "results": [
     {
-      "id": 1,
-      "categoria": { "id": 1, "nome": "Sementes", "tipo": "material" },
+      "id": "00000000-0000-4000-8000-000000000010",
+      "categoria": { "id": "00000000-0000-4000-8000-000000000001", "nome": "Sementes", "tipo": "material" },
       "titulo": "Sementes para o plantio de março",
       "descricao": null,
       "dataDesejada": "2026-12-15",
       "localizacao": null,
       "itens": [
         {
-          "item": { "id": 1, "nome": "Semente de milho" },
+          "item": { "id": "00000000-0000-4000-8000-000000000002", "nome": "Semente de milho" },
           "quantidade": 20,
           "unidade": "kg"
         },
         {
-          "item": { "id": 2, "nome": "Semente de feijão" },
+          "item": { "id": "00000000-0000-4000-8000-000000000003", "nome": "Semente de feijão" },
           "quantidade": 10,
           "unidade": "kg"
         }
@@ -129,12 +132,12 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 ```json
 {
   "autorId": 2,
-  "categoriaId": 2,
+  "categoriaId": "00000000-0000-4000-8000-000000000004",
   "titulo": "Adubo para a roça",
   "dataDesejada": "2026-12-01",
   "itens": [
-    { "itemId": 3, "quantidade": 10 },
-    { "itemId": 4, "quantidade": 5.5, "unidade": "saco" }
+    { "itemId": "00000000-0000-4000-8000-000000000005", "quantidade": 10 },
+    { "itemId": "00000000-0000-4000-8000-000000000006", "quantidade": 5.5, "unidade": "saco" }
   ]
 }
 ```
@@ -144,10 +147,10 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 ```json
 {
   "autorId": 3,
-  "categoriaId": 5,
+  "categoriaId": "00000000-0000-4000-8000-000000000007",
   "titulo": "Rodagem do ramal de acesso",
   "descricao": "Trecho com buracos, da porteira até a casa de farinha.",
-  "itens": [{ "itemId": 7 }],
+  "itens": [{ "itemId": "00000000-0000-4000-8000-000000000008" }],
   "localizacao": { "latitude": -8.124321, "longitude": -34.986543 }
 }
 ```
@@ -157,10 +160,10 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 ```json
 {
   "autorId": 2,
-  "categoriaId": 6,
+  "categoriaId": "00000000-0000-4000-8000-000000000009",
   "titulo": "Declaração de morador",
   "descricao": "Para apresentar em banco.",
-  "itens": [{ "itemId": 8 }]
+  "itens": [{ "itemId": "00000000-0000-4000-8000-00000000000a" }]
 }
 ```
 
@@ -206,8 +209,10 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 ```
 
 ```json
-{ "nome": "Semente de milho", "unidadePadrao": "kg" }
+{ "categoriaId": "00000000-0000-4000-8000-000000000001", "nome": "Semente de milho", "unidadePadrao": "kg" }
 ```
+
+`categoriaId` é obrigatório ao criar um item. A resposta do item também inclui `categoriaId`. Se houver pedidos associados, não é possível transferi-lo para outra categoria.
 
 ## Exemplos de erro
 
@@ -229,6 +234,10 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 
 ```json
 { "localizacao": ["Informe a localização para pedidos de serviço de máquina."] }
+```
+
+```json
+{ "itens": ["Item(ns) não pertencem à categoria selecionada: 00000000-0000-4000-8000-000000000005."] }
 ```
 
 ### Transição inválida ou motivo ausente: 400
@@ -263,6 +272,10 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 
 ```json
 { "detail": "Não é possível apagar uma categoria que já tem pedidos." }
+```
+
+```json
+{ "detail": "Não é possível apagar uma categoria que ainda tem itens de catálogo." }
 ```
 
 ```json

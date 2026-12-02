@@ -1,9 +1,17 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { IsOptional, IsString, Length } from 'class-validator';
+import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { PaginacaoDto } from '../common/paginacao.js';
 import type { Item } from './item.entity.js';
 
 export class CriarItemDto {
+  @ApiProperty({
+    format: 'uuid',
+    example: '00000000-0000-4000-8000-000000000001',
+    description: 'Categoria à qual o item pertence',
+  })
+  @IsUUID()
+  categoriaId: string;
+
   @ApiProperty({ example: 'Semente de milho' })
   @IsString()
   @Length(1, 120)
@@ -27,13 +35,15 @@ export class ListarItensDto extends PaginacaoDto {
 }
 
 export class ItemResposta {
-  @ApiProperty() id: number;
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ format: 'uuid' }) categoriaId: string;
   @ApiProperty() nome: string;
   @ApiProperty() unidadePadrao: string;
 
   static de(item: Item): ItemResposta {
     const r = new ItemResposta();
     r.id = item.id;
+    r.categoriaId = item.categoriaId;
     r.nome = item.nome;
     r.unidadePadrao = item.unidadePadrao;
     return r;

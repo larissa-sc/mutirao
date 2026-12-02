@@ -36,7 +36,7 @@ export class ListarCategoriasDto extends PaginacaoDto {
 }
 
 export class CategoriaResposta {
-  @ApiProperty() id: number;
+  @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() nome: string;
   @ApiProperty({ enum: TipoCategoria }) tipo: TipoCategoria;
 

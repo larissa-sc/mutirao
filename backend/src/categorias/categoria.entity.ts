@@ -5,13 +5,14 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
+import { Item } from '../itens/item.entity.js';
 import { Pedido } from '../pedidos/pedido.entity.js';
 import { TipoCategoria } from './tipo-categoria.enum.js';
 
 @Entity('categorias')
 export class Categoria {
-  @PrimaryGeneratedColumn()
-  id: number;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
   @Column({ type: 'varchar', length: 80, unique: true })
   nome: string;
@@ -22,4 +23,7 @@ export class Categoria {
 
   @OneToMany(() => Pedido, (pedido) => pedido.categoria)
   pedidos: Relation<Pedido[]>;
+
+  @OneToMany(() => Item, (item) => item.categoria)
+  itens: Relation<Item[]>;
 }

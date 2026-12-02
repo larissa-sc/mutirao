@@ -16,6 +16,7 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  IsUUID,
   Length,
   Matches,
   Max,
@@ -43,10 +44,13 @@ export class LocalizacaoDto {
 }
 
 export class ItemDoPedidoDto {
-  @ApiProperty({ example: 1, description: 'Id do item no catálogo' })
-  @IsInt()
-  @Min(1)
-  itemId: number;
+  @ApiProperty({
+    format: 'uuid',
+    example: '00000000-0000-4000-8000-000000000002',
+    description: 'Id do item no catálogo',
+  })
+  @IsUUID()
+  itemId: string;
 
   @ApiPropertyOptional({
     example: 20,
@@ -77,10 +81,12 @@ export class CriarPedidoDto {
   @Min(1)
   autorId: number;
 
-  @ApiProperty({ example: 1 })
-  @IsInt()
-  @Min(1)
-  categoriaId: number;
+  @ApiProperty({
+    format: 'uuid',
+    example: '00000000-0000-4000-8000-000000000001',
+  })
+  @IsUUID()
+  categoriaId: string;
 
   @ApiProperty({ example: 'Sementes para o plantio de março' })
   @IsString()
@@ -155,12 +161,10 @@ export class ListarPedidosDto extends PaginacaoDto {
   @IsEnum(StatusPedido)
   status?: StatusPedido;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  categoriaId?: number;
+  @IsUUID()
+  categoriaId?: string;
 
   @ApiPropertyOptional({ enum: TipoCategoria })
   @IsOptional()
@@ -192,7 +196,7 @@ export class ListarPedidosDto extends PaginacaoDto {
 }
 
 export class CategoriaResumo {
-  @ApiProperty() id: number;
+  @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() nome: string;
   @ApiProperty({ enum: TipoCategoria }) tipo: TipoCategoria;
 }
@@ -208,7 +212,7 @@ export class LocalizacaoResposta {
 }
 
 export class ItemResumo {
-  @ApiProperty() id: number;
+  @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() nome: string;
 }
 
@@ -221,7 +225,7 @@ export class ItemPedidoResposta {
 }
 
 export class PedidoResposta {
-  @ApiProperty() id: number;
+  @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ type: CategoriaResumo }) categoria: CategoriaResumo;
   @ApiProperty() titulo: string;
   @ApiProperty({ type: String, nullable: true }) descricao: string | null;

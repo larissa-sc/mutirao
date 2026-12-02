@@ -32,7 +32,7 @@ export class Usuario {
   })
   papel: PapelUsuario;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   dataCriacao: Date;
 
   @OneToMany(() => Pedido, (pedido) => pedido.autor)

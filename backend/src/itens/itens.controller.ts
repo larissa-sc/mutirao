@@ -5,7 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -45,7 +45,7 @@ export class ItensController {
   @Get(':id')
   @ApiOkResponse({ type: ItemResposta })
   @ApiNotFoundResponse({ description: 'Item não encontrado' })
-  buscarUm(@Param('id', ParseIntPipe) id: number) {
+  buscarUm(@Param('id', ParseUUIDPipe) id: string) {
     return this.itens.buscarUm(id);
   }
 
@@ -60,9 +60,11 @@ export class ItensController {
   @Patch(':id')
   @ApiOkResponse({ type: ItemResposta })
   @ApiNotFoundResponse({ description: 'Item não encontrado' })
-  @ApiConflictResponse({ description: 'Já existe um item com esse nome' })
+  @ApiConflictResponse({
+    description: 'Nome repetido ou item associado a pedidos',
+  })
   atualizar(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AtualizarItemDto,
   ) {
     return this.itens.atualizar(id, dto);
@@ -73,7 +75,7 @@ export class ItensController {
   @ApiNoContentResponse({ description: 'Item removido' })
   @ApiNotFoundResponse({ description: 'Item não encontrado' })
   @ApiConflictResponse({ description: 'O item já foi pedido' })
-  remover(@Param('id', ParseIntPipe) id: number) {
+  remover(@Param('id', ParseUUIDPipe) id: string) {
     return this.itens.remover(id);
   }
 }

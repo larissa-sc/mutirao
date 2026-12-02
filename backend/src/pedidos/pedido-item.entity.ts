@@ -29,8 +29,8 @@ export class PedidoItem {
   @JoinColumn({ name: 'pedidoId' })
   pedido: Relation<Pedido>;
 
-  @Column()
-  pedidoId: number;
+  @Column({ type: 'uuid' })
+  pedidoId: string;
 
   // Item do catálogo usado em pedidos já feitos não pode ser apagado.
   @ManyToOne(() => Item, (item) => item.pedidos, {
@@ -40,8 +40,8 @@ export class PedidoItem {
   @JoinColumn({ name: 'itemId' })
   item: Relation<Item>;
 
-  @Column()
-  itemId: number;
+  @Column({ type: 'uuid' })
+  itemId: string;
 
   @Column({
     type: 'numeric',

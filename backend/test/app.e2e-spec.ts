@@ -20,9 +20,9 @@ describe('API (e2e)', () => {
   let morador: Usuario;
   let associacao: Usuario;
   const criados = {
-    categorias: [] as number[],
-    itens: [] as number[],
-    pedidos: [] as number[],
+    categorias: [] as string[],
+    itens: [] as string[],
+    pedidos: [] as string[],
   };
 
   beforeAll(async () => {
@@ -57,13 +57,15 @@ describe('API (e2e)', () => {
   afterAll(async () => {
     // Limpa o que o teste criou (pedidos primeiro, por causa das chaves).
     if (criados.pedidos.length)
-      await ds.query('DELETE FROM pedidos WHERE id = ANY($1)', [
+      await ds.query('DELETE FROM pedidos WHERE id = ANY($1::uuid[])', [
         criados.pedidos,
       ]);
     if (criados.itens.length)
-      await ds.query('DELETE FROM itens WHERE id = ANY($1)', [criados.itens]);
+      await ds.query('DELETE FROM itens WHERE id = ANY($1::uuid[])', [
+        criados.itens,
+      ]);
     if (criados.categorias.length)
-      await ds.query('DELETE FROM categorias WHERE id = ANY($1)', [
+      await ds.query('DELETE FROM categorias WHERE id = ANY($1::uuid[])', [
         criados.categorias,
       ]);
     await ds.query(
@@ -108,24 +110,51 @@ describe('API (e2e)', () => {
     await http.get(`/api/categorias/${criada.body.id}`).expect(200);
     await http.delete(`/api/categorias/${criada.body.id}`).expect(204);
     await http.get(`/api/categorias/${criada.body.id}`).expect(404);
+    await http.get('/api/categorias/id-invalido').expect(400);
   });
 
   it('CRUD de itens e listagem paginada com teto de tamanho', async () => {
     const http = request(app.getHttpServer());
+    const categoria = await http
+      .post('/api/categorias')
+      .send({ nome: `Cat Item E2E ${sufixo}`, tipo: 'material' })
+      .expect(201);
+    criados.categorias.push(categoria.body.id);
     const criado = await http
       .post('/api/itens')
-      .send({ nome: `Item E2E ${sufixo}`, unidadePadrao: 'kg' })
+      .send({
+        nome: `Item E2E ${sufixo}`,
+        categoriaId: categoria.body.id,
+        unidadePadrao: 'kg',
+      })
       .expect(201);
     criados.itens.push(criado.body.id);
+    expect(criado.body.categoriaId).toBe(categoria.body.id);
+
+    await http.delete(`/api/categorias/${categoria.body.id}`).expect(409);
+    await http
+      .patch(`/api/categorias/${categoria.body.id}`)
+      .send({ tipo: 'servico' })
+      .expect(409);
 
     const pagina = await http.get('/api/itens?page=1&pageSize=2').expect(200);
     expect(pagina.body).toMatchObject({ page: 1, pageSize: 2 });
     expect(pagina.body.results.length).toBeLessThanOrEqual(2);
 
     await http.get('/api/itens?pageSize=1000').expect(400);
+    await http.get('/api/itens/id-invalido').expect(400);
     await http
       .post('/api/itens')
-      .send({ nome: 'x', unidadePadrao: 'kg', admin: true })
+      .send({ nome: 'x', unidadePadrao: 'kg' })
+      .expect(400);
+    await http
+      .post('/api/itens')
+      .send({
+        nome: 'x',
+        categoriaId: categoria.body.id,
+        unidadePadrao: 'kg',
+        admin: true,
+      })
       .expect(400);
   });
 
@@ -138,9 +167,29 @@ describe('API (e2e)', () => {
     criados.categorias.push(cat.body.id);
     const item = await http
       .post('/api/itens')
-      .send({ nome: `Semente E2E ${sufixo}`, unidadePadrao: 'kg' })
+      .send({
+        nome: `Semente E2E ${sufixo}`,
+        categoriaId: cat.body.id,
+        unidadePadrao: 'kg',
+      })
       .expect(201);
     criados.itens.push(item.body.id);
+
+    const outraCategoria = await http
+      .post('/api/categorias')
+      .send({ nome: `Outra Mat E2E ${sufixo}`, tipo: 'material' })
+      .expect(201);
+    criados.categorias.push(outraCategoria.body.id);
+
+    await http
+      .post('/api/pedidos')
+      .send({
+        autorId: morador.id,
+        categoriaId: outraCategoria.body.id,
+        titulo: 'Item de categoria incompatível',
+        itens: [{ itemId: item.body.id, quantidade: 1 }],
+      })
+      .expect(400);
 
     await http
       .post('/api/pedidos')
@@ -160,6 +209,7 @@ describe('API (e2e)', () => {
         itens: [{ itemId: item.body.id, quantidade: 12.5 }],
       })
       .expect(201);
+    await http.get('/api/pedidos/id-invalido').expect(400);
     criados.pedidos.push(pedido.body.id);
     expect(pedido.body).toMatchObject({
       status: 'solicitado',
@@ -189,6 +239,11 @@ describe('API (e2e)', () => {
       .send({ titulo: 'tarde demais' })
       .expect(409);
     await http.delete(`/api/pedidos/${pedido.body.id}`).expect(409);
+
+    await http
+      .patch(`/api/itens/${item.body.id}`)
+      .send({ categoriaId: outraCategoria.body.id })
+      .expect(409);
   });
 
   it('status: morador não analisa (403), transição inválida (400), motivo obrigatório ao negar, histórico registrado', async () => {
@@ -200,7 +255,11 @@ describe('API (e2e)', () => {
     criados.categorias.push(cat.body.id);
     const item = await http
       .post('/api/itens')
-      .send({ nome: `Serviço E2E ${sufixo}`, unidadePadrao: 'serviço' })
+      .send({
+        nome: `Serviço E2E ${sufixo}`,
+        categoriaId: cat.body.id,
+        unidadePadrao: 'serviço',
+      })
       .expect(201);
     criados.itens.push(item.body.id);
 
@@ -266,7 +325,11 @@ describe('API (e2e)', () => {
     criados.categorias.push(cat.body.id);
     const item = await http
       .post('/api/itens')
-      .send({ nome: `Trator E2E ${sufixo}`, unidadePadrao: 'hora' })
+      .send({
+        nome: `Trator E2E ${sufixo}`,
+        categoriaId: cat.body.id,
+        unidadePadrao: 'hora',
+      })
       .expect(201);
     criados.itens.push(item.body.id);
 
@@ -302,7 +365,9 @@ describe('API (e2e)', () => {
       .send({ status: 'cancelado', responsavelId: morador.id })
       .expect(200);
     expect(cancelado.body.status).toBe('cancelado');
-    await http.get('/api/pedidos/99999999').expect(404);
+    await http
+      .get('/api/pedidos/00000000-0000-4000-8000-000000000000')
+      .expect(404);
   });
 
   it('pedido de declaração exige o tipo de declaração sem quantidade ou unidade', async () => {
@@ -316,6 +381,7 @@ describe('API (e2e)', () => {
       .post('/api/itens')
       .send({
         nome: `Declaração de morador E2E ${sufixo}`,
+        categoriaId: cat.body.id,
         unidadePadrao: 'unidade',
       })
       .expect(201);

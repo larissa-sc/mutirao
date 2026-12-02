@@ -58,44 +58,62 @@ Usados nos exemplos abaixo (os ids valem para um banco recém-criado).
 
 **Categorias**
 
-| id | Nome | Tipo |
-| --- | --- | --- |
-| 1 | Sementes | material |
-| 2 | Adubo | material |
-| 3 | Ferramentas | material |
-| 4 | Serviço de trator | servico |
-| 5 | Serviço de patrol | servico |
-| 6 | Declaração | documento |
-| 7 | Outros | material |
+| Nome | Tipo |
+| --- | --- |
+| Sementes | material |
+| Adubo | material |
+| Ferramentas | material |
+| Serviço de trator | servico |
+| Serviço de patrol | servico |
+| Declaração | documento |
+| Outros | material |
 
-**Itens do catálogo**
+**Itens do catálogo** (cada item pertence à categoria indicada)
 
-| id | Nome | Unidade |
+| Nome | Categoria | Unidade |
 | --- | --- | --- |
-| 1 | Semente de milho | kg |
-| 2 | Semente de feijão | kg |
-| 3 | Adubo orgânico | saco |
-| 4 | Adubo NPK | saco |
-| 5 | Enxada | unidade |
-| 6 | Foice | unidade |
-| 7 | Carrinho de mão | unidade |
+| Semente de milho | Sementes | kg |
+| Semente de feijão | Sementes | kg |
+| Adubo orgânico | Adubo | saco |
+| Adubo NPK | Adubo | saco |
+| Enxada | Ferramentas | unidade |
+| Foice | Ferramentas | unidade |
+| Carrinho de mão | Ferramentas | unidade |
+| Serviço de patrol | Serviço de patrol | hora |
+| Declaração de morador | Declaração | unidade |
 
 **Pedidos de exemplo**
 
-| id | Autor | Tipo | Status |
-| --- | --- | --- | --- |
-| 1 | Maria | material (sementes) | solicitado |
-| 2 | João | serviço (patrol) | encaminhado |
-| 3 | Maria | declaração | atendido |
-| 4 | João | material (enxadas) | negado |
+| Autor | Tipo | Status |
+| --- | --- | --- |
+| Maria | material (sementes) | solicitado |
+| João | serviço (patrol) | encaminhado |
+| Maria | declaração | atendido |
+| João | material (enxadas) | negado |
+
+IDs de Categoria, Item e Pedido são UUIDs gerados pelo banco, não números
+sequenciais. Os comandos abaixo localizam os registros do seed pelo nome:
+
+```bash
+CATEGORIA_ADUBO=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo').id")
+CATEGORIA_FERRAMENTAS=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Ferramentas').id")
+CATEGORIA_PATROL=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Serviço de patrol').id")
+CATEGORIA_DECLARACAO=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Declaração').id")
+ITEM_ADUBO=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo orgânico').id")
+ITEM_ADUBO_NPK=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo NPK').id")
+ITEM_ENXADA=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Enxada').id")
+ITEM_FOICE=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Foice').id")
+ITEM_PATROL=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Serviço de patrol').id")
+ITEM_DECLARACAO=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Declaração de morador').id")
+```
 
 ---
 
 ## 3. Testes automatizados
 
 ```bash
-npm run test -w backend        # unitários (50), sem banco
-npm run test:e2e -w backend    # ponta a ponta (7), exige docker compose up e migration:run
+npm run test -w backend        # unitários (51), sem banco
+npm run test:e2e -w backend    # ponta a ponta (8), exige docker compose up e migration:run
 ```
 
 Os unitários cobrem as entidades e relações, as regras de status, as regras por tipo de pedido, a validação dos DTOs e a paginação. Os e2e passam pela API real e pelo PostgreSQL.
@@ -123,10 +141,10 @@ Esperado: **200**, `count` 4, com a lista de pedidos do seed.
 Guarda o id do pedido criado na variável `ID`.
 
 ```bash
-ID=$(curl -s -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":2,"titulo":"Adubo para a roca","itens":[{"itemId":3,"quantidade":10},{"itemId":4,"quantidade":5.5,"unidade":"saco"}]}' | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2); echo "pedido criado: $ID"
+ID=$(curl -s -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"Adubo para a roca","itens":[{"itemId":"'"$ITEM_ADUBO"'","quantidade":10},{"itemId":"'"$ITEM_ADUBO_NPK"'","quantidade":5.5,"unidade":"saco"}]}' | grep -oE '"id":"[[:xdigit:]-]+"' | head -1 | cut -d'"' -f4); echo "pedido criado: $ID"
 ```
 
-Esperado: um número (o id). O status HTTP é **201**; para ver a resposta completa:
+Esperado: um UUID (o id). O status HTTP é **201**; para ver a resposta completa:
 
 ```bash
 curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID
@@ -137,7 +155,7 @@ curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID
 Material sem itens:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":2,"titulo":"Material sem itens"}'
+curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"Material sem itens"}'
 ```
 
 Esperado: **400** `{"itens":["Informe ao menos um item para pedidos de material."]}`.
@@ -145,7 +163,7 @@ Esperado: **400** `{"itens":["Informe ao menos um item para pedidos de material.
 Serviço sem localização:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":3,"categoriaId":4,"titulo":"Trator sem local"}'
+curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":3,"categoriaId":"'"$CATEGORIA_PATROL"'","titulo":"Patrol sem local","itens":[{"itemId":"'"$ITEM_PATROL"'"}]}'
 ```
 
 Esperado: **400** `{"localizacao":["Informe a localização para pedidos de serviço de máquina."]}`.
@@ -153,7 +171,7 @@ Esperado: **400** `{"localizacao":["Informe a localização para pedidos de serv
 Campo que não existe, título vazio e quantidade negativa:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":2,"titulo":"","admin":true,"itens":[{"itemId":3,"quantidade":-2}]}'
+curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"","admin":true,"itens":[{"itemId":"'"$ITEM_ADUBO"'","quantidade":-2}]}'
 ```
 
 Esperado: **400**, com mensagens em português nos três campos:
@@ -217,11 +235,11 @@ curl -s -w "\nHTTP %{http_code}\n" -X DELETE http://localhost:3000/api/pedidos/$
 Um pedido novo, ainda "solicitado": altera (200), apaga (204) e depois não existe mais (404).
 
 ```bash
-ID2=$(curl -s -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":3,"titulo":"Foice para a roca","itens":[{"itemId":6,"quantidade":2}]}' | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2); echo "pedido criado: $ID2"
+ID2=$(curl -s -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_FERRAMENTAS"'","titulo":"Foice para a roca","itens":[{"itemId":"'"$ITEM_FOICE"'","quantidade":2}]}' | grep -oE '"id":"[[:xdigit:]-]+"' | head -1 | cut -d'"' -f4); echo "pedido criado: $ID2"
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID2 -H "Content-Type: application/json" -d '{"titulo":"Foices e enxadas","itens":[{"itemId":6,"quantidade":2},{"itemId":5,"quantidade":3}]}'
+curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID2 -H "Content-Type: application/json" -d '{"titulo":"Foices e enxadas","itens":[{"itemId":"'"$ITEM_FOICE"'","quantidade":2},{"itemId":"'"$ITEM_ENXADA"'","quantidade":3}]}'
 ```
 
 ```bash
@@ -238,7 +256,7 @@ curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID2
 curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/itens?page=1&pageSize=2"
 ```
 
-Esperado: **200**, `page` 1, `pageSize` 2, `totalPages` 4 (7 itens).
+Esperado: **200**, `page` 1, `pageSize` 2, `totalPages` 5 (9 itens).
 
 ```bash
 curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/itens?pageSize=1000"
@@ -277,7 +295,7 @@ curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/itens?q=adubo"
 ### Pedido de serviço de máquina (exige localização)
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":3,"categoriaId":5,"titulo":"Rodagem do ramal norte","descricao":"Trecho com buracos","localizacao":{"latitude":-8.12,"longitude":-34.98}}'
+curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":3,"categoriaId":"'"$CATEGORIA_PATROL"'","titulo":"Rodagem do ramal norte","descricao":"Trecho com buracos","itens":[{"itemId":"'"$ITEM_PATROL"'"}],"localizacao":{"latitude":-8.12,"longitude":-34.98}}'
 ```
 
 Encaminhar à Prefeitura (só serviço), depois de colocar em análise:
@@ -292,10 +310,10 @@ curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/<i
 
 Aprovar um serviço é inválido (400): serviço é encaminhado, não aprovado.
 
-### Pedido de declaração (sem itens e sem localização)
+### Pedido de declaração (com tipo de declaração e sem localização)
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":6,"titulo":"Declaracao de morador","descricao":"Para apresentar em banco"}'
+curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_DECLARACAO"'","titulo":"Declaracao de morador","descricao":"Para apresentar em banco","itens":[{"itemId":"'"$ITEM_DECLARACAO"'"}]}'
 ```
 
 ### Negar exige o motivo
@@ -329,10 +347,10 @@ curl -s -w "\nHTTP %{http_code}\n" -X DELETE http://localhost:3000/api/categoria
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/itens -H "Content-Type: application/json" -d '{"nome":"Pulverizador costal","unidadePadrao":"unidade"}'
+curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/itens -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_FERRAMENTAS"'","nome":"Pulverizador costal","unidadePadrao":"unidade"}'
 ```
 
-Repetir o mesmo nome dá **409**. Apagar uma categoria que já tem pedidos (`DELETE /api/categorias/5`) ou um item que já foi pedido (`DELETE /api/itens/3`) também dá **409**.
+Repetir o mesmo nome dá **409**. Apagar uma categoria com pedidos ou itens de catálogo, ou mudar seu tipo enquanto tem itens, dá **409**. Um item só pode ser usado por pedidos de sua categoria; mover um item já pedido para outra categoria também dá **409**.
 
 ---
 

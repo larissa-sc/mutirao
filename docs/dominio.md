@@ -14,6 +14,7 @@ O Mutirão registra **pedidos** que moradores e agricultores familiares fazem à
 erDiagram
     USUARIO ||--o{ PEDIDO : faz
     CATEGORIA ||--o{ PEDIDO : classifica
+    CATEGORIA ||--o{ ITEM : cataloga
     LOCALIZACAO |o--o| PEDIDO : situa
     PEDIDO ||--o{ PEDIDO_ITEM : "tem linhas"
     ITEM ||--o{ PEDIDO_ITEM : "aparece em"
@@ -34,7 +35,7 @@ Pessoa que acessa o sistema: morador/agricultor ou membro da Associação.
 | nome        | texto                     |     sim     |                                                  |
 | email       | texto                     |     sim     | único                                            |
 | papel       | `morador` \| `associacao` |     sim     | padrão `morador`                                 |
-| dataCriacao | data/hora                 |     sim     | gerado                                           |
+| dataCriacao | `timestamptz`             |     sim     | instante de criação, gerado                     |
 
 **Regras**
 
@@ -48,14 +49,15 @@ Tipo de pedido. Define se o pedido é de material, de serviço de máquina ou de
 
 | Atributo | Tipo                                   | Obrigatório | Observação                                  |
 | -------- | -------------------------------------- | :---------: | ------------------------------------------- |
-| id       | inteiro                                |     sim     | gerado                                      |
+| id       | UUID                                   |     sim     | gerado; exposto nas rotas                   |
 | nome     | texto (até 80)                         |     sim     | único                                       |
 | tipo     | `material` \| `servico` \| `documento` |     sim     | define as regras de preenchimento do pedido |
 
 **Regras**
 
 - Seed de exemplo (a confirmar com a Associação): Sementes, Adubo, Ferramentas e Outros (material); Serviço de trator e Serviço de patrol (servico); Declaração (documento).
-- CRUD completo pela API. Uma categoria com pedidos não pode ser apagada nem ter o tipo alterado.
+- Uma categoria pode catalogar vários itens; cada item pertence a uma categoria.
+- Uma categoria com pedidos ou itens não pode ser apagada. O tipo não pode ser alterado enquanto houver pedidos ou itens associados, pois isso mudaria sua interpretação.
 
 ## Item
 
@@ -63,13 +65,16 @@ Item do catálogo do que a Associação pode atender (sementes, adubo, ferrament
 
 | Atributo      | Tipo            | Obrigatório | Observação                              |
 | ------------- | --------------- | :---------: | --------------------------------------- |
-| id            | inteiro         |     sim     | gerado                                  |
+| id            | UUID            |     sim     | gerado; exposto nas rotas               |
+| categoriaId   | UUID            |     sim     | → Categoria                             |
 | nome          | texto (até 120) |     sim     | único                                   |
 | unidadePadrao | texto (até 30)  |     sim     | unidade sugerida (kg, saco, unidade...) |
 
 **Regras**
 
+- Cada item pertence a uma categoria; só pode ser usado em pedidos dessa categoria.
 - CRUD completo pela API. Um item que já foi pedido não pode ser apagado.
+- A categoria de um item não pode mudar depois que ele aparece em um pedido.
 
 ## Localizacao
 
@@ -91,8 +96,8 @@ Solicitação de um morador ou agricultor à Associação.
 
 | Atributo        | Tipo                |                              Obrigatório                               | Observação                                                                     |
 | --------------- | ------------------- | :--------------------------------------------------------------------: | ------------------------------------------------------------------------------ |
-| id              | inteiro             |                                  sim                                   | gerado                                                                         |
-| categoriaId     | referência          |                                  sim                                   | → Categoria                                                                    |
+| id              | UUID                |                                  sim                                   | gerado; exposto nas rotas                                                      |
+| categoriaId     | UUID                |                                  sim                                   | → Categoria                                                                    |
 | titulo          | texto (até 120)     |                                  sim                                   | resumo do pedido (ex.: "Sementes para o plantio de março", "Rodagem do ramal") |
 | descricao       | texto               |                                  não                                   | detalhes; em declaração, a finalidade                                          |
 | dataDesejada    | data                |                                  não                                   | para quando precisa (AAAA-MM-DD)                                               |
@@ -100,8 +105,8 @@ Solicitação de um morador ou agricultor à Associação.
 | itens           | lista de PedidoItem | material: 1 ou mais · serviço: exatamente 1 · declaração: exatamente 1 | N-N com Item                                                                   |
 | autorId         | referência          |                                  sim                                   | → Usuario                                                                      |
 | status          | enum                |                                  sim                                   | começa em `solicitado`                                                         |
-| dataCriacao     | data/hora           |                                  sim                                   | gerado                                                                         |
-| dataAtualizacao | data/hora           |                                  sim                                   | gerado                                                                         |
+| dataCriacao     | `timestamptz`       |                                  sim                                   | instante de criação, gerado                                                    |
+| dataAtualizacao | `timestamptz`       |                                  sim                                   | instante da última alteração, gerado                                           |
 
 **Regras**
 
@@ -118,8 +123,8 @@ Associa um item ao pedido e registra quantidade/unidade quando aplicáveis.
 | Atributo   | Tipo           |                          Obrigatório                          | Observação                                                                                |
 | ---------- | -------------- | :-----------------------------------------------------------: | ----------------------------------------------------------------------------------------- |
 | id         | inteiro        |                              sim                              | gerado                                                                                    |
-| pedidoId   | referência     |                              sim                              | → Pedido                                                                                  |
-| itemId     | referência     |                              sim                              | → Item                                                                                    |
+| pedidoId   | UUID           |                              sim                              | → Pedido                                                                                  |
+| itemId     | UUID           |                              sim                              | → Item                                                                                    |
 | quantidade | decimal (12,2) |   material: sim · serviço: não · declaração: não se aplica    | quando informada, maior que zero (`CHECK` no banco)                                       |
 | unidade    | texto (até 30) | material: sim · serviço: opcional · declaração: não se aplica | para material (e serviço com quantidade), se omitida na API usa a `unidadePadrao` do item |
 
@@ -157,12 +162,12 @@ Registro de cada mudança de status de um pedido.
 | Atributo       | Tipo       |         Obrigatório         | Observação                                          |
 | -------------- | ---------- | :-------------------------: | --------------------------------------------------- |
 | id             | inteiro    |             sim             | gerado                                              |
-| pedidoId       | referência |             sim             | → Pedido                                            |
+| pedidoId       | UUID       |             sim             | → Pedido                                            |
 | statusAnterior | enum       |             não             | `null` no primeiro registro                         |
 | statusNovo     | enum       |             sim             |                                                     |
 | observacao     | texto      | `negado`: sim · demais: não | motivo ou nota (ex.: "Ofício enviado à Prefeitura") |
 | responsavelId  | referência |             sim             | → Usuario que fez a alteração                       |
-| data           | data/hora  |             sim             | gerado                                              |
+| data           | `timestamptz` |           sim             | instante da mudança, gerado                         |
 
 **Regras**
 
@@ -175,6 +180,7 @@ A pergunta que decide: _"este registro faz sentido sozinho?"_
 
 | Relação                                 | `onDelete` | Justificativa de negócio                                                                                                                                                         |
 | --------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Item → Categoria                       | `RESTRICT` | O item precisa da categoria para manter seu significado no catálogo; apagar a categoria não pode deixar o item órfão. |
 | Pedido → Categoria                      | `RESTRICT` | Um pedido já feito continua existindo no mundo; apagar a categoria faria o histórico da Associação perder o contexto do que foi pedido. Erro alto é melhor que perda silenciosa. |
 | Pedido → Usuario (autor)                | `RESTRICT` | O pedido registra quem pediu o quê. Sem o autor, a Associação perde a prestação de contas.                                                                                       |
 | Pedido → Localizacao                    | `SET NULL` | A localização pertence ao pedido; se for removida, o pedido continua válido (a API a apaga junto com o pedido).                                                                  |
@@ -197,6 +203,7 @@ A pergunta que decide: _"este registro faz sentido sozinho?"_
 
 | Relação                   | Cardinalidade                                                 |
 | ------------------------- | ------------------------------------------------------------- |
+| Categoria → Item          | 1 categoria cataloga N itens; cada item pertence a uma categoria |
 | Usuario → Pedido          | 1 usuário faz N pedidos                                       |
 | Categoria → Pedido        | 1 categoria classifica N pedidos                              |
 | Pedido ↔ Localizacao      | 1:0..1 (obrigatória em serviço)                               |

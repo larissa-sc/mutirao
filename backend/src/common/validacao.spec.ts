@@ -36,9 +36,9 @@ async function erroDe<T>(
 
 const pedidoValido = {
   autorId: 1,
-  categoriaId: 1,
+  categoriaId: '00000000-0000-4000-8000-000000000001',
   titulo: 'Sementes',
-  itens: [{ itemId: 1, quantidade: 20 }],
+  itens: [{ itemId: '00000000-0000-4000-8000-000000000002', quantidade: 20 }],
 };
 
 describe('Validação dos DTOs (ValidationPipe)', () => {
@@ -63,10 +63,22 @@ describe('Validação dos DTOs (ValidationPipe)', () => {
     expect(erros).toHaveProperty('admin');
   });
 
+  it('exige UUID para categoria e itens', async () => {
+    const erros = await erroDe(CriarPedidoDto, {
+      ...pedidoValido,
+      categoriaId: 'nao-e-uuid',
+      itens: [{ itemId: 'nao-e-uuid' }],
+    });
+    expect(erros).toHaveProperty('categoriaId');
+    expect(erros).toHaveProperty('itens.0.itemId');
+  });
+
   it('aponta o caminho do erro em itens aninhados', async () => {
     const erros = await erroDe(CriarPedidoDto, {
       ...pedidoValido,
-      itens: [{ itemId: 1, quantidade: -3 }],
+      itens: [
+        { itemId: '00000000-0000-4000-8000-000000000002', quantidade: -3 },
+      ],
     });
     expect(erros).toHaveProperty(['itens.0.quantidade']);
   });
@@ -100,10 +112,12 @@ describe('Mensagens de validação em português', () => {
       ...pedidoValido,
       titulo: 'x'.repeat(121),
       categoriaId: 'abc',
-      itens: [{ itemId: 1, quantidade: -3 }],
+      itens: [
+        { itemId: '00000000-0000-4000-8000-000000000002', quantidade: -3 },
+      ],
     });
     expect(erros.titulo).toEqual(['Use no máximo 120 caracteres.']);
-    expect(erros.categoriaId).toContain('Deve ser um número inteiro.');
+    expect(erros.categoriaId).toContain('Deve ser um UUID válido.');
     expect(erros['itens.0.quantidade']).toEqual(['Deve ser maior que zero.']);
   });
 

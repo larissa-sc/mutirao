@@ -5,7 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -45,7 +45,7 @@ export class CategoriasController {
   @Get(':id')
   @ApiOkResponse({ type: CategoriaResposta })
   @ApiNotFoundResponse({ description: 'Categoria não encontrada' })
-  buscarUm(@Param('id', ParseIntPipe) id: number) {
+  buscarUm(@Param('id', ParseUUIDPipe) id: string) {
     return this.categorias.buscarUm(id);
   }
 
@@ -60,9 +60,9 @@ export class CategoriasController {
   @Patch(':id')
   @ApiOkResponse({ type: CategoriaResposta })
   @ApiNotFoundResponse({ description: 'Categoria não encontrada' })
-  @ApiConflictResponse({ description: 'Nome repetido ou tipo em uso' })
+  @ApiConflictResponse({ description: 'Nome repetido ou categoria em uso' })
   atualizar(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AtualizarCategoriaDto,
   ) {
     return this.categorias.atualizar(id, dto);
@@ -72,8 +72,8 @@ export class CategoriasController {
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Categoria removida' })
   @ApiNotFoundResponse({ description: 'Categoria não encontrada' })
-  @ApiConflictResponse({ description: 'A categoria já tem pedidos' })
-  remover(@Param('id', ParseIntPipe) id: number) {
+  @ApiConflictResponse({ description: 'A categoria já tem pedidos ou itens' })
+  remover(@Param('id', ParseUUIDPipe) id: string) {
     return this.categorias.remover(id);
   }
 }
