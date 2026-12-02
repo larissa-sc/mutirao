@@ -54,7 +54,8 @@ export class PedidosService {
   ) {}
 
   async listar(filtros: ListarPedidosDto): Promise<Pagina<PedidoResposta>> {
-    // Um único SELECT com joins: sem N+1 ao montar a resposta.
+    // Um SELECT com contagem e um SELECT com todos os joins: sem N+1 ao
+    // montar categoria, autor, localização e itens da página.
     const consulta = this.pedidos
       .createQueryBuilder('p')
       .innerJoinAndSelect('p.categoria', 'c')

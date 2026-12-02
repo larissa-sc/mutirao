@@ -33,6 +33,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         entities: ENTIDADES,
         // O banco só muda por migração (npm run migration:run).
         synchronize: false,
+        logging: config.get('TYPEORM_LOGGING') === 'true',
         migrations: ['dist/migracoes/*.js'],
       }),
     }),

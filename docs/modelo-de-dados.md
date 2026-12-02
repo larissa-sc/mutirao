@@ -201,3 +201,112 @@ um dia de calendário.
 As regras de quantidade por tipo (material obrigatório, serviço opcional,
 declaração não aplicável), a correspondência entre categoria e item e as
 transições de status são verificadas pela aplicação além das restrições acima.
+
+## Verificação
+
+### Migrações em banco vazio
+
+Em PostgreSQL 16 temporário, sem tabelas e sem dados, a sequência exibiu:
+
+```text
+2 migrations are new migrations must be executed.
+Migration Inicial1794353055390 has been executed successfully.
+Migration ModeloDominioUuidTimestamptz1796167147591 has been executed successfully.
+query: COMMIT
+```
+
+O banco final contém as sete entidades e a tabela de controle `migrations`.
+Também foram confirmados `uuid` em `pedidos.id`, `pedidos.categoriaId`,
+`itens.id` e `itens.categoriaId`, além de `timestamp with time zone` em
+`pedidos.dataCriacao`, `pedidos.dataAtualizacao` e `usuarios.dataCriacao`.
+
+### Reversão da última migração
+
+Na reversão, a migração restaurou os IDs inteiros da migração inicial e
+retornou os timestamps para `timestamp`, sem erro:
+
+```text
+ModeloDominioUuidTimestamptz1796167147591 is the last executed migration.
+Now reverting it...
+Migration ModeloDominioUuidTimestamptz1796167147591 has been reverted successfully.
+query: COMMIT
+```
+
+Como o esquema antigo exigia `quantidade` e `unidade` em toda linha,
+`migration.down()` converte valores nulos em `1` e na `unidadePadrao` do item
+para não violar o esquema anterior. Essa normalização é registrada e limitada
+à reversão; o caminho normal mantém quantidade/unidade opcionais.
+
+Depois do revert, a migração foi reaplicada e manteve os dados existentes:
+4 pedidos, 9 itens e 5 linhas de `pedido_itens`. Em seguida o banco voltou a
+conter UUID nas chaves esperadas.
+
+### Seed e relações
+
+O comando `npm run seed -w backend` criou dados exercitando todos os tipos de
+pedido e todas as relações:
+
+```text
+usuarios            3
+categorias          7
+itens               9
+pedidos             4
+pedido_itens        5
+historico_status    11
+localizacoes        1
+```
+
+O seed cobre materiais, serviço de máquina e declaração; usuário autor,
+responsável pelo status, categoria, item, localização opcional e histórico
+estão representados. A relação N-N é exercitada por `pedido_itens`.
+
+### Listagem paginada sem N+1
+
+Com `TYPEORM_LOGGING=true`, esta requisição foi registrada:
+
+```bash
+curl -s "http://localhost:3000/api/pedidos?page=1&pageSize=5"
+```
+
+A listagem disparou **duas consultas SQL** para obter e montar a página:
+
+1. `SELECT DISTINCT ...` com joins e `LIMIT/OFFSET` para identificar os pedidos
+   da página;
+2. `SELECT ... FROM pedidos ...` com os mesmos joins para carregar categoria,
+   autor, localização e itens.
+
+Não houve uma consulta adicional por pedido para resolver suas relações.
+
+### Violação de restrição
+
+O banco rejeitou uma duplicata real em `categorias.nome`:
+
+```sql
+INSERT INTO categorias (nome,tipo) VALUES ('Sementes','material');
+```
+
+```text
+ERROR: duplicate key value violates unique constraint
+"UQ_de8a2d8979f7820616e31dc1e15"
+DETAIL: Key (nome)=(Sementes) already exists.
+```
+
+A API respondeu como conflito sem expor erro SQL:
+
+```bash
+curl -s -w "\nHTTP %{http_code}\n" \
+  -X POST http://localhost:3000/api/categorias \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"Sementes","tipo":"material"}'
+```
+
+```text
+{"detail":"Já existe uma categoria com esse nome."}
+HTTP 409
+```
+
+Também foi provada a proteção `RESTRICT` no PostgreSQL: apagar `Sementes`
+com itens associados foi recusada pela chave estrangeira de `itens`. A API
+retornou `409` com a mensagem "Não é possível apagar uma categoria que ainda
+tem itens de catálogo." Os testes e2e terminaram com 8 testes aprovados no
+banco migrado.

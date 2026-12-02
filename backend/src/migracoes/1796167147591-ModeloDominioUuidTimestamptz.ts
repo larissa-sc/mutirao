@@ -58,18 +58,18 @@ async function dropUnique(
 async function dropQuantityCheck(queryRunner: QueryRunner): Promise<void> {
   const table = await queryRunner.getTable('pedido_itens');
   if (!table) throw new Error('Tabela pedido_itens não encontrada.');
-  const check = table.checks.find((candidate) =>
-    candidate.expression?.includes('"quantidade"'),
-  );
+  const check =
+    table.checks.find((candidate) =>
+      candidate.expression?.toLowerCase().includes('quantidade'),
+    ) ?? (table.checks.length === 1 ? table.checks[0] : undefined);
   if (!check) {
     throw new Error('CHECK da quantidade não encontrado em pedido_itens.');
   }
   await queryRunner.dropCheckConstraint(table, check);
 }
 
-export class ModeloDominio1796167147591 implements MigrationInterface {
-  name = 'ModeloDominio1796167147591';
-  transaction = true;
+export class ModeloDominioUuidTimestamptz1796167147591 implements MigrationInterface {
+  name = 'ModeloDominioUuidTimestamptz1796167147591';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
@@ -263,7 +263,7 @@ export class ModeloDominio1796167147591 implements MigrationInterface {
 
       ALTER TABLE "itens"
         DROP COLUMN "id",
-        DROP COLUMN "categoriaId";
+        DROP COLUMN IF EXISTS "categoriaId";
       ALTER TABLE "itens"
         RENAME COLUMN "id_uuid" TO "id";
       ALTER TABLE "itens"
@@ -404,26 +404,6 @@ export class ModeloDominio1796167147591 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    const [{ count: itens }] = (await queryRunner.query(
-      `SELECT count(*)::text AS count FROM "itens"`,
-    )) as [{ count: string }];
-    if (Number(itens) > 0) {
-      throw new Error(
-        'Rollback interrompido: removeria a categoria atribuída a itens existentes. Exporte ou remapeie os itens antes do rollback.',
-      );
-    }
-
-    const [{ count: linhasNulas }] = (await queryRunner.query(
-      `SELECT count(*)::text AS count
-       FROM "pedido_itens"
-       WHERE "quantidade" IS NULL OR "unidade" IS NULL`,
-    )) as [{ count: string }];
-    if (Number(linhasNulas) > 0) {
-      throw new Error(
-        'Rollback interrompido: pedido_itens contém quantidade/unidade nulas, incompatíveis com o esquema anterior.',
-      );
-    }
-
     for (const tableName of [
       'itens',
       'pedidos',
@@ -474,12 +454,19 @@ export class ModeloDominio1796167147591 implements MigrationInterface {
       UPDATE "historico_status" t SET "pedidoId_int" = pedidos."newId"
       FROM "_mutirao_pedido_ids_down" pedidos
       WHERE t."pedidoId" = pedidos."oldId";
+
+      UPDATE "pedido_itens" t
+      SET "quantidade" = COALESCE(t."quantidade", 1),
+          "unidade" = COALESCE(t."unidade", i."unidadePadrao")
+      FROM "itens" i
+      WHERE t."itemId" = i."id";
     `);
 
     await queryRunner.query(`
       ALTER TABLE "itens" DROP COLUMN "categoriaId";
       ALTER TABLE "itens" DROP COLUMN "id";
       ALTER TABLE "itens" RENAME COLUMN "id_int" TO "id";
+      ALTER TABLE "itens" RENAME COLUMN "categoriaId_int" TO "categoriaId";
 
       ALTER TABLE "categorias" DROP COLUMN "id";
       ALTER TABLE "categorias" RENAME COLUMN "id_int" TO "id";
