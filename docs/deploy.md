@@ -2,6 +2,10 @@
 
 Passo a passo para publicar a API com HTTPS. Quem cria as contas e guarda os segredos é o T.I. da Associação; **nenhum segredo vai para o Git**.
 
+## Atalho: Blueprint (API + banco juntos)
+
+O arquivo [`render.yaml`](../render.yaml) cria o serviço da API e o PostgreSQL de uma vez, liga o `DATABASE_URL` e gera o `SESSION_SECRET` sozinho. No Render: **New → Blueprint** e escolha este repositório. As migrações rodam no início do start. Depois, só falta o passo 3 (usuário da Associação) e o passo 4. O banco gratuito do Render **expira após 30 dias**: faça backup (seção final) ou troque de plano. Os passos 1 e 2 abaixo são o caminho manual equivalente.
+
 ## 1. Banco de dados
 
 Crie um PostgreSQL gerenciado (Render PostgreSQL ou Supabase) e copie a **URL de conexão**. Em bancos que exigem TLS, use `DB_SSL=true`.

@@ -1,0 +1,33 @@
+# Blueprint do Render: sobe a API e o PostgreSQL juntos.
+# Render -> New -> Blueprint -> escolha este repositório.
+# Passo a passo e variáveis em docs/deploy.md.
+databases:
+  - name: mutirao-db
+    plan: free
+    databaseName: mutirao
+    user: mutirao
+
+services:
+  - type: web
+    name: mutirao-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build -w backend
+    # Plano gratuito não tem pre-deploy: as migrações rodam antes de subir a API.
+    startCommand: npm run migration:run:prod -w backend && npm run start:prod -w backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mutirao-db
+          property: connectionString
+      - key: DB_SSL
+        value: "false"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: ""
