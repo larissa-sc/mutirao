@@ -12,7 +12,8 @@ services:
     name: mutirao-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build -w backend
+    # --include=dev: com NODE_ENV=production o npm pularia o compilador (@nestjs/cli).
+    buildCommand: npm ci --include=dev && npm run build -w backend
     # Plano gratuito não tem pre-deploy: as migrações rodam antes de subir a API.
     startCommand: npm run migration:run:prod -w backend && npm run start:prod -w backend
     healthCheckPath: /api/health
