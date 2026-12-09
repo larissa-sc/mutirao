@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { CadastrarDto } from '../auth/auth.dto.js';
 import { ListarPedidosDto, CriarPedidoDto } from '../pedidos/pedido.dto.js';
 import { erroDeValidacao } from './filtro-de-excecoes.js';
 import { montarPagina, deslocamento, PaginacaoDto } from './paginacao.js';
@@ -35,7 +36,6 @@ async function erroDe<T>(
 }
 
 const pedidoValido = {
-  autorId: 1,
   categoriaId: '00000000-0000-4000-8000-000000000001',
   titulo: 'Sementes',
   itens: [{ itemId: '00000000-0000-4000-8000-000000000002', quantidade: 20 }],
@@ -50,9 +50,14 @@ describe('Validação dos DTOs (ValidationPipe)', () => {
   it('devolve { campo: [mensagens] } para campos obrigatórios ausentes', async () => {
     const erros = await erroDe(CriarPedidoDto, {});
     expect(Object.keys(erros)).toEqual(
-      expect.arrayContaining(['autorId', 'categoriaId', 'titulo']),
+      expect.arrayContaining(['categoriaId', 'titulo']),
     );
     expect(Array.isArray(erros.titulo)).toBe(true);
+  });
+
+  it('o autor não vem no corpo: mandar autorId é recusado', async () => {
+    const erros = await erroDe(CriarPedidoDto, { ...pedidoValido, autorId: 1 });
+    expect(erros).toHaveProperty('autorId');
   });
 
   it('rejeita campo não declarado (whitelist)', async () => {
@@ -193,5 +198,52 @@ describe('Paginação', () => {
       totalPages: 3,
     });
     expect(montarPagina([], 0, p).totalPages).toBe(1);
+  });
+});
+
+describe('Cadastro: e-mail e política de senha', () => {
+  const valido = {
+    nome: 'Maria Silva',
+    email: 'maria@exemplo.com',
+    senha: 'senha1234',
+  };
+
+  it('aceita dados válidos', async () => {
+    const dto = await validar(CadastrarDto, valido);
+    expect(dto.email).toBe('maria@exemplo.com');
+  });
+
+  it('recusa senha curta, mesmo com letras e números', async () => {
+    const erros = await erroDe(CadastrarDto, { ...valido, senha: 'ab12' });
+    expect(erros.senha[0]).toMatch(/mínimo 8/);
+  });
+
+  it('exige letras e números na senha', async () => {
+    const soLetras = await erroDe(CadastrarDto, {
+      ...valido,
+      senha: 'somenteletras',
+    });
+    const soNumeros = await erroDe(CadastrarDto, {
+      ...valido,
+      senha: '1234567890',
+    });
+    expect(soLetras.senha).toContain('A senha deve ter letras e números.');
+    expect(soNumeros.senha).toContain('A senha deve ter letras e números.');
+  });
+
+  it('recusa e-mail inválido, em português', async () => {
+    const erros = await erroDe(CadastrarDto, {
+      ...valido,
+      email: 'isso-nao-e-email',
+    });
+    expect(erros.email).toContain('Informe um e-mail válido.');
+  });
+
+  it('o papel não vem do cliente: quem tenta virar associação é recusado', async () => {
+    const erros = await erroDe(CadastrarDto, {
+      ...valido,
+      papel: 'associacao',
+    });
+    expect(erros.papel).toEqual(['Campo não permitido.']);
   });
 });

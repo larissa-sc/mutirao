@@ -72,15 +72,8 @@ export class ItemDoPedidoDto {
   unidade?: string;
 }
 
+// O autor do pedido é sempre o usuário logado: não vem no corpo.
 export class CriarPedidoDto {
-  @ApiProperty({
-    description:
-      'Temporário: até a autenticação (Etapa 3) o autor é informado aqui. Depois virá do token.',
-  })
-  @IsInt()
-  @Min(1)
-  autorId: number;
-
   @ApiProperty({
     format: 'uuid',
     example: '00000000-0000-4000-8000-000000000001',
@@ -128,9 +121,9 @@ export class CriarPedidoDto {
   itens?: ItemDoPedidoDto[];
 }
 
-// PATCH: a categoria e o autor não mudam; o resto é opcional.
+// PATCH: a categoria não muda; o resto é opcional.
 export class AtualizarPedidoDto extends PartialType(
-  OmitType(CriarPedidoDto, ['autorId', 'categoriaId'] as const),
+  OmitType(CriarPedidoDto, ['categoriaId'] as const),
 ) {}
 
 export class AlterarStatusDto {
@@ -145,14 +138,6 @@ export class AlterarStatusDto {
   @IsString()
   @Length(1, 1000)
   observacao?: string;
-
-  @ApiProperty({
-    description:
-      'Temporário: até a autenticação (Etapa 3) quem altera é informado aqui. Depois virá do token.',
-  })
-  @IsInt()
-  @Min(1)
-  responsavelId: number;
 }
 
 export class ListarPedidosDto extends PaginacaoDto {
@@ -172,7 +157,8 @@ export class ListarPedidosDto extends PaginacaoDto {
   tipo?: TipoCategoria;
 
   @ApiPropertyOptional({
-    description: 'Temporário: filtra pelo autor (o morador vê só os seus)',
+    description:
+      'Filtra pelo autor. Vale só para a Associação: o morador sempre vê apenas os seus pedidos.',
   })
   @IsOptional()
   @Type(() => Number)

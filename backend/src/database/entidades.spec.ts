@@ -78,22 +78,22 @@ describe('Entidades do domínio', () => {
       ).toBe('timestamptz');
     });
 
-    it('tem firebaseUid e email únicos e papel morador por padrão', () => {
+    it('tem e-mail único e papel morador por padrão', () => {
       const meta = ds.getMetadata(Usuario);
-      expect(colunasUnicas(meta)).toEqual(
-        expect.arrayContaining(['firebaseUid', 'email']),
-      );
+      expect(colunasUnicas(meta)).toContain('email');
       expect(meta.findColumnWithPropertyName('papel')?.default).toBe(
         PapelUsuario.MORADOR,
       );
     });
 
-    it('não guarda senha', () => {
-      const colunas = ds
-        .getMetadata(Usuario)
-        .columns.map((c) => c.propertyName);
+    it('guarda só o hash da senha, e ele não vem nas consultas comuns', () => {
+      const meta = ds.getMetadata(Usuario);
+      const colunas = meta.columns.map((c) => c.propertyName);
       expect(colunas).not.toContain('senha');
-      expect(colunas).not.toContain('senhaHash');
+      expect(colunas).not.toContain('firebaseUid');
+      const hash = meta.findColumnWithPropertyName('senhaHash');
+      expect(hash?.isNullable).toBe(false);
+      expect(hash?.isSelect).toBe(false); // select: false
     });
 
     it('faz muitos pedidos e muitas alterações de status', () => {

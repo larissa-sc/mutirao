@@ -1,0 +1,58 @@
+﻿name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mutirao
+          POSTGRES_PASSWORD: senha-de-ci
+          POSTGRES_DB: mutirao_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mutirao"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://mutirao:senha-de-ci@localhost:5432/mutirao_ci
+      # Valores só para a CI (banco descartável); nada disso é segredo real.
+      SESSION_SECRET: ci-sessao-0123456789-0123456789-0123456789
+      SEED_SENHA: ci-senha-de-teste-123
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Formatação
+        run: npx prettier --check "backend/src/**/*.ts" "backend/test/**/*.ts"
+      - name: Lint
+        run: npm run lint -w backend
+      - name: Build
+        run: npm run build -w backend
+      - name: Migrações
+        run: npm run migration:run:prod -w backend
+      - name: Testes unitários
+        run: npm test -w backend
+      - name: Testes e2e (matriz de acesso, banco real)
+        run: npm run test:e2e -w backend
+      - name: Contrato OpenAPI está em dia
+        run: |
+          npm run gerar:schema -w backend
+          git diff --exit-code backend/openapi.json
+      - name: Auditoria de dependências (alta/crítica)
+        run: npm audit --omit=dev --audit-level=high

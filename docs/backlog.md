@@ -36,11 +36,11 @@ Cada critério é verificável com um teste (automatizado ou manual). A históri
 
 ### US01 — Login e criação de conta
 
-- O usuário consegue criar uma conta com e-mail e senha ou entrar com Google, usando o Firebase Auth.
+- O usuário consegue criar uma conta e entrar com e-mail e senha (sessão com cookie).
 - Após entrar, o frontend chama `POST /api/auth/cadastro` e o backend cria o usuário com papel `morador` (ou devolve o já existente, sem duplicar).
 - `GET /api/auth/eu` retorna os dados do usuário logado.
 - Requisição sem token, ou com token inválido ou expirado, retorna `401`.
-- O sistema não recebe nem guarda senhas; elas ficam no Firebase.
+- A senha é guardada só como hash Argon2id e nunca é devolvida pela API.
 - O usuário consegue sair (logout) e perde o acesso às telas protegidas.
 
 ### US02 — Fazer pedido
@@ -76,3 +76,5 @@ Cada critério é verificável com um teste (automatizado ou manual). A históri
 - O novo status e, se houver, a observação ficam disponíveis para consulta pelo morador.
 - Cada mudança gera um registro no histórico com responsável e data.
 - Apenas usuários da Associação podem alterar o status (o morador só cancela o próprio pedido; outras tentativas retornam `403`).
+
+

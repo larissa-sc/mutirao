@@ -6,8 +6,8 @@
 
 | Área | Responsável principal | Apoio |
 | --- | --- | --- |
-| Backend (NestJS, banco, validação do login Firebase) | Marcos | Larissa |
-| Frontend (React, telas, login Firebase, usabilidade) | Larissa | Marcos |
+| Backend (NestJS, banco, login por sessão e autorização) | Marcos | Larissa |
+| Frontend (React, telas, telas de login, usabilidade) | Larissa | Marcos |
 | Documentação (ata, backlog, contrato, domínio) | Larissa e Marcos (dividido por documento) | |
 | Contato e reuniões com a Associação | Larissa e Marcos, ambos presentes | |
 | Testes com moradores e Associação | Marcos (condução) | Larissa (anotações) |
@@ -51,3 +51,5 @@ Uma história só é considerada **pronta** quando:
 - **Escopo:** nenhuma funcionalidade nova entra sem estar no [MVP](MVP.md). Mudança de escopo exige acordo dos dois e registro na ata.
 - **Registro:** toda decisão relevante é anotada na ata da reunião (campo "Decisões") com justificativa e quem decidiu.
 - **Prazo em risco:** quem percebe avisa imediatamente; aciona-se o plano B do [cronograma](cronograma.md#plano-b).
+
+

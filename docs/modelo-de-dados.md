@@ -42,7 +42,7 @@ erDiagram
 
     USUARIO {
         int id PK
-        string firebaseUid UK
+        string senhaHash
         string nome
         string email UK
         enum papel
@@ -129,7 +129,7 @@ com fuso; `dataDesejada` é uma data civil.
 | Entidade          | Coluna            | Tipo no PostgreSQL | Nulabilidade / tipo TS          | Regra                                                                |
 | ----------------- | ----------------- | ------------------ | ------------------------------- | -------------------------------------------------------------------- |
 | `Usuario`         | `id`              | `serial`           | `NOT NULL` / `number`           | Chave interna gerada.                                                |
-| `Usuario`         | `firebaseUid`     | `varchar(128)`     | `NOT NULL` / `string`           | Identificador externo obrigatório e único.                           |
+| `Usuario`         | `senhaHash`       | `varchar(255)`     | `NOT NULL` / `string`           | Hash Argon2id da senha; `select: false`, nunca sai em consulta comum. |
 | `Usuario`         | `nome`            | `varchar(120)`     | `NOT NULL` / `string`           | Nome para identificar o autor/responsável.                           |
 | `Usuario`         | `email`           | `varchar(255)`     | `NOT NULL` / `string`           | Obrigatório e único para a conta.                                    |
 | `Usuario`         | `papel`           | `simple-enum`      | `NOT NULL` / `PapelUsuario`     | Papel necessário às permissões; padrão `morador`.                    |
@@ -188,7 +188,7 @@ um dia de calendário.
 
 | Restrição no banco                                    | Regra que protege                                                                   |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `UNIQUE (usuarios.firebaseUid)`                       | Uma identidade do provedor não pode criar contas duplicadas.                        |
+| `UNIQUE (usuarios.email)` (já existente acima) e tabela `sessoes` | Sessões de login guardadas no banco (`sid`, `sess`, `expire`), criada por migração. |
 | `UNIQUE (usuarios.email)`                             | Um e-mail identifica uma única conta.                                               |
 | `UNIQUE (categorias.nome)`                            | Não duplicar categorias com o mesmo nome.                                           |
 | `UNIQUE (itens.nome)`                                 | Não duplicar itens no catálogo.                                                     |

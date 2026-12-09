@@ -8,9 +8,11 @@
  * criados só se ainda não existem, e os pedidos de exemplo só entram se o
  * banco ainda não tem nenhum pedido.
  *
- * Os usuários são fictícios e ficam no banco só para desenvolvimento.
+ * Os usuários são fictícios e ficam no banco só para desenvolvimento. Todos
+ * entram com a senha definida em SEED_SENHA (backend/.env).
  */
 import { EntityManager } from 'typeorm';
+import { gerarHash, SENHA_NAO_DEFINIDA } from './auth/senha.js';
 import { Categoria } from './categorias/categoria.entity.js';
 import { TipoCategoria } from './categorias/tipo-categoria.enum.js';
 import dataSource from './data-source.js';
@@ -25,19 +27,16 @@ import { Usuario } from './usuarios/usuario.entity.js';
 
 const USUARIOS = [
   {
-    firebaseUid: 'seed-associacao-1',
     nome: 'José Amaro',
     email: 'jose.amaro@exemplo.local',
     papel: PapelUsuario.ASSOCIACAO,
   },
   {
-    firebaseUid: 'seed-morador-1',
     nome: 'Maria Silva',
     email: 'maria.silva@exemplo.local',
     papel: PapelUsuario.MORADOR,
   },
   {
-    firebaseUid: 'seed-morador-2',
     nome: 'João Santos',
     email: 'joao.santos@exemplo.local',
     papel: PapelUsuario.MORADOR,
@@ -168,11 +167,28 @@ async function criarPedido(em: EntityManager, p: PedidoExemplo) {
 }
 
 async function semear() {
+  // A senha dos usuários de exemplo vem do ambiente (backend/.env): nenhuma
+  // senha fica escrita no código.
+  const senha = process.env.SEED_SENHA;
+  if (!senha || senha.length < 8) {
+    throw new Error(
+      'Defina SEED_SENHA (mínimo 8 caracteres) no backend/.env para o seed.',
+    );
+  }
+  const senhaHash = await gerarHash(senha);
+
   await dataSource.initialize();
   console.log('Conectado. Populando...');
 
   await dataSource.transaction(async (em) => {
-    const usuarios = await garantir(em, Usuario, 'email', USUARIOS);
+    const usuarios = await garantir(
+      em,
+      Usuario,
+      'email',
+      USUARIOS.map((u) => ({ ...u, senhaHash })),
+    );
+    // Usuários que já existiam sem senha (migração de autenticação) ganham a de exemplo.
+    await em.update(Usuario, { senhaHash: SENHA_NAO_DEFINIDA }, { senhaHash });
     const categorias = await garantir(em, Categoria, 'nome', CATEGORIAS);
     const itens = await garantir(
       em,

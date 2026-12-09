@@ -1,0 +1,1732 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_verificar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API e banco funcionando"
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/auth/cadastro": {
+      "post": {
+        "operationId": "AuthController_cadastrar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastrarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (ex.: senha fraca)"
+          },
+          "409": {
+            "description": "Já existe uma conta com esse e-mail"
+          },
+          "429": {
+            "description": "Muitas tentativas"
+          }
+        },
+        "summary": "Cria uma conta de morador e já entra no sistema",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "AuthController_entrar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "E-mail ou senha incorretos"
+          },
+          "429": {
+            "description": "Muitas tentativas de login"
+          }
+        },
+        "summary": "Entra no sistema (cria a sessão, em cookie)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "AuthController_sair",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Sessão encerrada"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Sai do sistema (apaga a sessão)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/eu": {
+      "get": {
+        "operationId": "AuthController_eu",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Dados do usuário logado",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/categorias": {
+      "get": {
+        "operationId": "CategoriasController_listar",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tipo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "material",
+                "servico",
+                "documento"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca no nome",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaCategorias"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Lista as categorias (paginada)",
+        "tags": [
+          "categorias"
+        ]
+      },
+      "post": {
+        "operationId": "CategoriasController_criar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarCategoriaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoriaResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Somente a Associação"
+          },
+          "409": {
+            "description": "Já existe uma categoria com esse nome"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categorias"
+        ]
+      }
+    },
+    "/api/categorias/{id}": {
+      "get": {
+        "operationId": "CategoriasController_buscarUm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoriaResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "404": {
+            "description": "Categoria não encontrada"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categorias"
+        ]
+      },
+      "patch": {
+        "operationId": "CategoriasController_atualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarCategoriaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoriaResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Somente a Associação"
+          },
+          "404": {
+            "description": "Categoria não encontrada"
+          },
+          "409": {
+            "description": "Nome repetido ou categoria em uso"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categorias"
+        ]
+      },
+      "delete": {
+        "operationId": "CategoriasController_remover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Categoria removida"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Somente a Associação"
+          },
+          "404": {
+            "description": "Categoria não encontrada"
+          },
+          "409": {
+            "description": "A categoria já tem pedidos ou itens"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categorias"
+        ]
+      }
+    },
+    "/api/itens": {
+      "get": {
+        "operationId": "ItensController_listar",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca no nome",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaItens"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Lista os itens do catálogo (paginada)",
+        "tags": [
+          "itens"
+        ]
+      },
+      "post": {
+        "operationId": "ItensController_criar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Somente a Associação"
+          },
+          "409": {
+            "description": "Já existe um item com esse nome"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "itens"
+        ]
+      }
+    },
+    "/api/itens/{id}": {
+      "get": {
+        "operationId": "ItensController_buscarUm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "404": {
+            "description": "Item não encontrado"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "itens"
+        ]
+      },
+      "patch": {
+        "operationId": "ItensController_atualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Somente a Associação"
+          },
+          "404": {
+            "description": "Item não encontrado"
+          },
+          "409": {
+            "description": "Nome repetido ou item associado a pedidos"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "itens"
+        ]
+      },
+      "delete": {
+        "operationId": "ItensController_remover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Item removido"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Somente a Associação"
+          },
+          "404": {
+            "description": "Item não encontrado"
+          },
+          "409": {
+            "description": "O item já foi pedido"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "itens"
+        ]
+      }
+    },
+    "/api/pedidos": {
+      "get": {
+        "operationId": "PedidosController_listar",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "solicitado",
+                "emAnalise",
+                "aprovado",
+                "encaminhado",
+                "atendido",
+                "negado",
+                "cancelado"
+              ]
+            }
+          },
+          {
+            "name": "categoriaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "material",
+                "servico",
+                "documento"
+              ]
+            }
+          },
+          {
+            "name": "autorId",
+            "required": false,
+            "in": "query",
+            "description": "Filtra pelo autor. Vale só para a Associação: o morador sempre vê apenas os seus pedidos.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca no título e na descrição",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ordering",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "-dataCriacao",
+              "type": "string",
+              "enum": [
+                "dataCriacao",
+                "-dataCriacao"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaPedidos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de paginação ou busca inválidos"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Lista os pedidos (paginada, com filtros). O morador vê só os seus.",
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "post": {
+        "operationId": "PedidosController_criar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarPedidoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou incompatíveis com o tipo da categoria"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Cria um pedido de material, serviço de máquina ou declaração. O autor é o usuário logado.",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}": {
+      "get": {
+        "operationId": "PedidosController_buscarUm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O id não é um UUID"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "404": {
+            "description": "Pedido não encontrado (ou de outro morador)"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "patch": {
+        "operationId": "PedidosController_atualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarPedidoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada ou id inválido"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Só o autor altera o pedido"
+          },
+          "404": {
+            "description": "Pedido não encontrado (ou de outro morador)"
+          },
+          "409": {
+            "description": "O pedido já saiu de \"solicitado\""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Altera o pedido (só o autor, e só enquanto \"solicitado\")",
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "delete": {
+        "operationId": "PedidosController_remover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Pedido removido"
+          },
+          "400": {
+            "description": "O id não é um UUID"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Só o autor apaga o pedido"
+          },
+          "404": {
+            "description": "Pedido não encontrado (ou de outro morador)"
+          },
+          "409": {
+            "description": "O pedido já saiu de \"solicitado\""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Apaga o pedido (só o autor, e só enquanto \"solicitado\")",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}/status": {
+      "patch": {
+        "operationId": "PedidosController_alterarStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Transição inválida, motivo ausente ou id inválido"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "403": {
+            "description": "Sem permissão para esta mudança"
+          },
+          "404": {
+            "description": "Pedido não encontrado (ou de outro morador)"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Altera o status, respeitando as transições. A Associação faz qualquer mudança válida; o morador só cancela o próprio pedido.",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}/historico": {
+      "get": {
+        "operationId": "PedidosController_historico",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoricoResposta"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O id não é um UUID"
+          },
+          "401": {
+            "description": "Sem sessão válida"
+          },
+          "404": {
+            "description": "Pedido não encontrado (ou de outro morador)"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Mutirão",
+    "description": "Pedidos de material, serviço de máquina e declaração à Associação dos Moradores e Agricultores Familiares da Vila Nova de Cana Brava.\n\nAutenticação: sessão em cookie (`mutirao.sid`), criada em `POST /api/auth/login`. Toda rota exige login, exceto `/api/health`, `/api/auth/cadastro` e `/api/auth/login`.\n\nFormato dos erros: `400` (validação) devolve `{ \"campo\": [\"mensagem\"] }`; os demais (`401`, `403`, `404`, `409`, `429`, `503`) devolvem `{ \"detail\": \"mensagem\" }`.",
+    "version": "0.2.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "mutirao.sid"
+      }
+    },
+    "schemas": {
+      "CadastrarDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "Maria Silva"
+          },
+          "email": {
+            "type": "string",
+            "example": "maria@exemplo.com"
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "Pelo menos 8 caracteres, com letras e números"
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "senha"
+        ]
+      },
+      "UsuarioResposta": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "morador",
+              "associacao"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "papel"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "maria@exemplo.com"
+          },
+          "senha": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "senha"
+        ]
+      },
+      "CategoriaResposta": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "material",
+              "servico",
+              "documento"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "tipo"
+        ]
+      },
+      "PaginaCategorias": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoriaResposta"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "page",
+          "pageSize",
+          "totalPages",
+          "results"
+        ]
+      },
+      "CriarCategoriaDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "Sementes"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "material",
+              "servico",
+              "documento"
+            ],
+            "description": "material: um ou mais itens e quantidades · serviço: um item, quantidade opcional e localização · documento: um tipo de declaração"
+          }
+        },
+        "required": [
+          "nome",
+          "tipo"
+        ]
+      },
+      "AtualizarCategoriaDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "Sementes"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "material",
+              "servico",
+              "documento"
+            ],
+            "description": "material: um ou mais itens e quantidades · serviço: um item, quantidade opcional e localização · documento: um tipo de declaração"
+          }
+        }
+      },
+      "ItemResposta": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "unidadePadrao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "categoriaId",
+          "nome",
+          "unidadePadrao"
+        ]
+      },
+      "PaginaItens": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemResposta"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "page",
+          "pageSize",
+          "totalPages",
+          "results"
+        ]
+      },
+      "CriarItemDto": {
+        "type": "object",
+        "properties": {
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "00000000-0000-4000-8000-000000000001",
+            "description": "Categoria à qual o item pertence"
+          },
+          "nome": {
+            "type": "string",
+            "example": "Semente de milho"
+          },
+          "unidadePadrao": {
+            "type": "string",
+            "example": "kg",
+            "description": "Unidade sugerida no pedido"
+          }
+        },
+        "required": [
+          "categoriaId",
+          "nome",
+          "unidadePadrao"
+        ]
+      },
+      "AtualizarItemDto": {
+        "type": "object",
+        "properties": {
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "00000000-0000-4000-8000-000000000001",
+            "description": "Categoria à qual o item pertence"
+          },
+          "nome": {
+            "type": "string",
+            "example": "Semente de milho"
+          },
+          "unidadePadrao": {
+            "type": "string",
+            "example": "kg",
+            "description": "Unidade sugerida no pedido"
+          }
+        }
+      },
+      "CategoriaResumo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "material",
+              "servico",
+              "documento"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "tipo"
+        ]
+      },
+      "LocalizacaoResposta": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ]
+      },
+      "ItemResumo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ]
+      },
+      "ItemPedidoResposta": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemResumo"
+          },
+          "quantidade": {
+            "type": "number",
+            "nullable": true
+          },
+          "unidade": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "item",
+          "quantidade",
+          "unidade"
+        ]
+      },
+      "UsuarioResumo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "nome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ]
+      },
+      "PedidoResposta": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoria": {
+            "$ref": "#/components/schemas/CategoriaResumo"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "dataDesejada": {
+            "type": "string",
+            "nullable": true
+          },
+          "localizacao": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizacaoResposta"
+              }
+            ]
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPedidoResposta"
+            }
+          },
+          "autor": {
+            "$ref": "#/components/schemas/UsuarioResumo"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "solicitado",
+              "emAnalise",
+              "aprovado",
+              "encaminhado",
+              "atendido",
+              "negado",
+              "cancelado"
+            ]
+          },
+          "dataCriacao": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dataAtualizacao": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "categoria",
+          "titulo",
+          "descricao",
+          "dataDesejada",
+          "localizacao",
+          "itens",
+          "autor",
+          "status",
+          "dataCriacao",
+          "dataAtualizacao"
+        ]
+      },
+      "PaginaPedidos": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PedidoResposta"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "page",
+          "pageSize",
+          "totalPages",
+          "results"
+        ]
+      },
+      "LocalizacaoDto": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "example": -8.123456,
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "example": -34.987654,
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ]
+      },
+      "ItemDoPedidoDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "00000000-0000-4000-8000-000000000002",
+            "description": "Id do item no catálogo"
+          },
+          "quantidade": {
+            "type": "number",
+            "example": 20,
+            "description": "Obrigatória para materiais; opcional para serviços"
+          },
+          "unidade": {
+            "type": "string",
+            "example": "kg",
+            "description": "Para material (ou serviço com quantidade), se omitida usa a unidade padrão; não se aplica a declaração"
+          }
+        },
+        "required": [
+          "itemId"
+        ]
+      },
+      "CriarPedidoDto": {
+        "type": "object",
+        "properties": {
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "titulo": {
+            "type": "string",
+            "example": "Sementes para o plantio de março"
+          },
+          "descricao": {
+            "type": "string",
+            "description": "Detalhes. Em pedido de declaração, a finalidade."
+          },
+          "dataDesejada": {
+            "type": "string",
+            "example": "2026-11-15",
+            "description": "AAAA-MM-DD"
+          },
+          "localizacao": {
+            "description": "Obrigatória em serviço de máquina; opcional em material",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizacaoDto"
+              }
+            ]
+          },
+          "itens": {
+            "description": "Obrigatório em pedido de material",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDoPedidoDto"
+            }
+          }
+        },
+        "required": [
+          "categoriaId",
+          "titulo"
+        ]
+      },
+      "AtualizarPedidoDto": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "example": "Sementes para o plantio de março"
+          },
+          "descricao": {
+            "type": "string",
+            "description": "Detalhes. Em pedido de declaração, a finalidade."
+          },
+          "dataDesejada": {
+            "type": "string",
+            "example": "2026-11-15",
+            "description": "AAAA-MM-DD"
+          },
+          "localizacao": {
+            "description": "Obrigatória em serviço de máquina; opcional em material",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizacaoDto"
+              }
+            ]
+          },
+          "itens": {
+            "description": "Obrigatório em pedido de material",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDoPedidoDto"
+            }
+          }
+        }
+      },
+      "AlterarStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "solicitado",
+              "emAnalise",
+              "aprovado",
+              "encaminhado",
+              "atendido",
+              "negado",
+              "cancelado"
+            ]
+          },
+          "observacao": {
+            "type": "string",
+            "description": "Obrigatória quando o status é \"negado\""
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "HistoricoResposta": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "statusAnterior": {
+            "type": "string",
+            "enum": [
+              "solicitado",
+              "emAnalise",
+              "aprovado",
+              "encaminhado",
+              "atendido",
+              "negado",
+              "cancelado"
+            ],
+            "nullable": true
+          },
+          "statusNovo": {
+            "type": "string",
+            "enum": [
+              "solicitado",
+              "emAnalise",
+              "aprovado",
+              "encaminhado",
+              "atendido",
+              "negado",
+              "cancelado"
+            ]
+          },
+          "observacao": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsavel": {
+            "$ref": "#/components/schemas/UsuarioResumo"
+          },
+          "data": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "statusAnterior",
+          "statusNovo",
+          "observacao",
+          "responsavel",
+          "data"
+        ]
+      }
+    }
+  }
+}

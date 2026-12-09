@@ -18,8 +18,13 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiCookieAuth,
+  ApiForbiddenResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Papeis } from '../auth/decoradores.js';
 import { paginaResposta } from '../common/paginacao.js';
+import { PapelUsuario } from '../usuarios/papel-usuario.enum.js';
 import {
   AtualizarItemDto,
   CriarItemDto,
@@ -31,6 +36,8 @@ import { ItensService } from './itens.service.js';
 class PaginaItens extends paginaResposta(ItemResposta) {}
 
 @ApiTags('itens')
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ description: 'Sem sessão válida' })
 @Controller('itens')
 export class ItensController {
   constructor(private readonly itens: ItensService) {}
@@ -50,6 +57,8 @@ export class ItensController {
   }
 
   @Post()
+  @Papeis(PapelUsuario.ASSOCIACAO)
+  @ApiForbiddenResponse({ description: 'Somente a Associação' })
   @HttpCode(201)
   @ApiCreatedResponse({ type: ItemResposta })
   @ApiConflictResponse({ description: 'Já existe um item com esse nome' })
@@ -58,6 +67,8 @@ export class ItensController {
   }
 
   @Patch(':id')
+  @Papeis(PapelUsuario.ASSOCIACAO)
+  @ApiForbiddenResponse({ description: 'Somente a Associação' })
   @ApiOkResponse({ type: ItemResposta })
   @ApiNotFoundResponse({ description: 'Item não encontrado' })
   @ApiConflictResponse({
@@ -71,6 +82,8 @@ export class ItensController {
   }
 
   @Delete(':id')
+  @Papeis(PapelUsuario.ASSOCIACAO)
+  @ApiForbiddenResponse({ description: 'Somente a Associação' })
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Item removido' })
   @ApiNotFoundResponse({ description: 'Item não encontrado' })

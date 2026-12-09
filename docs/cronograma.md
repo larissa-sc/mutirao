@@ -9,11 +9,11 @@ Marcos do projeto conforme o canvas: diagnóstico na **semana 14**, entrega na *
 | **Planejamento** | Ata do diagnóstico com a Associação | Larissa e Marcos | 14 | ⚠️ |
 | | Backlog com plano de trabalho, domínio e contrato da API corrigidos | Larissa e Marcos | 14 | ⚠️ |
 | | Acordo de equipe e metas definidas | Larissa e Marcos | 14 | ⚠️ |
-| **Backend** | US01 – login com Firebase (e-mail e Google) | Marcos | 15 | ⚠️ |
+| **Backend** | US01 – login por sessão (e-mail e senha) | Marcos | 15 | ⚠️ |
 | | Categorias (seed) e US02 – fazer pedido (API) | Marcos | 15–16 | ⚠️ |
 | | US03 e US04 – consulta, cancelamento e listagem com filtros (API) | Marcos | 16–17 | ⚠️ |
 | | US05 – resposta ao pedido, status e histórico (API) | Marcos | 17 | ⚠️ |
-| **Frontend** | Telas de login com Firebase (US01) | Larissa | 15 | ⚠️ |
+| **Frontend** | Telas de login (US01) | Larissa | 15 | ⚠️ |
 | | Tela de fazer pedido (US02) e meus pedidos (US03) | Larissa | 15–16 | ⚠️ |
 | | Painel da Associação com filtros e resposta aos pedidos (US04, US05) | Larissa | 16–17 | ⚠️ |
 | **Testes** | Testes automatizados do backend e do frontend | Larissa e Marcos | 15–17 | ⚠️ |
@@ -33,3 +33,5 @@ Reuniões de validação com a Associação: ao final das semanas 16 e 17 (demon
 | **Dificuldade de acompanhamento pela Associação** | Membros não conseguem localizar ou responder pedidos em até 1 minuto | Reforçar filtros por tipo, categoria e status, destacar pedidos `solicitado`; fazer uma sessão curta de treinamento presencial e entregar um guia de uma página; como alternativa, exportar a lista em planilha para a Associação |
 | **Atraso no desenvolvimento** | Uma história não terminou na semana prevista | Priorizar US01–US05 como *Must* e cortar melhorias visuais; reduzir o escopo de filtros (apenas status e categoria); redistribuir horas entre a dupla |
 | **Indisponibilidade da hospedagem gratuita** | Serviço fora do ar ou limite estourado | Ter o sistema rodando localmente com instruções no README para a demonstração |
+
+

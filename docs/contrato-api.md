@@ -8,7 +8,18 @@ A documentação interativa fica em **`/api/docs`** (Swagger) e o schema em **`/
 
 > **Terminologia:** o termo oficial é **pedido**. Regras de negócio, atributos e transições estão em [dominio.md](dominio.md).
 
-> ⚠️ **Autenticação (Etapa 3).** Nesta etapa a API ainda não exige login. Por isso `autorId` (ao criar um pedido) e `responsavelId` (ao mudar o status) são enviados no corpo. Quando o login entrar, esses campos passam a vir do usuário autenticado, e as permissões por papel e por dono do recurso passam a ser aplicadas em cada rota. A coluna "Quem pode" abaixo já descreve o comportamento final.
+> **Autenticação (Etapa 3).** Todas as rotas exigem login, exceto `/api/health`, `/api/auth/cadastro` e `/api/auth/login`. O login cria uma sessão e devolve o cookie `mutirao.sid` (`HttpOnly`); o cliente deve reenviá-lo (`credentials: 'include'`). O autor de um pedido e o responsável por uma mudança de status vêm **sempre da sessão**: `autorId` e `responsavelId` não existem mais no corpo (enviá-los retorna `400`). Decisão em [decisoes-tecnicas.md](decisoes-tecnicas.md) (ADR-01).
+
+### Rotas de autenticação
+
+| Método | Rota                 | O que faz                                          | Sucesso | Erros                                              |
+| ------ | -------------------- | -------------------------------------------------- | ------- | -------------------------------------------------- |
+| POST   | `/api/auth/cadastro` | Cria conta de morador e já entra                   | 201     | `400` validação · `409` e-mail já cadastrado · `429` |
+| POST   | `/api/auth/login`    | Entra (cria a sessão, define o cookie)             | 200     | `400` · `401` e-mail ou senha incorretos · `429`   |
+| POST   | `/api/auth/logout`   | Sai (destrói a sessão)                             | 204     | `401` sem sessão                                   |
+| GET    | `/api/auth/eu`       | Usuário da sessão atual (`id`, `nome`, `email`, `papel`) | 200 | `401`                                              |
+
+Cadastro: `nome` (1–120), `email` e `senha` (8–128 caracteres, com letras e números). Login: `email` e `senha`. A senha nunca é devolvida. Login e cadastro têm limite de tentativas (`429`: "Muitas tentativas. Aguarde um minuto e tente de novo.").
 
 ## As decisões do contrato
 
@@ -23,14 +34,14 @@ A documentação interativa fica em **`/api/docs`** (Swagger) e o schema em **`/
 | Paginação                  | `{ count, page, pageSize, totalPages, results }`; `?page=` (começa em 1) e `?pageSize=` (padrão 20, **máximo 100**)                                     |
 | Filtros, busca e ordenação | Query string: `?q=`, `?ordering=` e filtros por campo (ver cada recurso)                                                                                |
 | Validação                  | `400` com `{ "campo": ["mensagem", ...] }`, em português. Campos aninhados usam o caminho (`itens.0.quantidade`). Campo não declarado também é recusado |
-| Demais erros               | `{ "detail": "mensagem" }`: `401` não autenticado, `403` sem permissão, `404` não encontrado, `409` conflito                                            |
+| Demais erros               | `{ "detail": "mensagem" }`: `401` não autenticado, `403` sem permissão, `404` não encontrado (inclusive pedido de outro morador), `409` conflito, `429` muitas tentativas |
 | Relações                   | Aninhadas na leitura (`categoria`, `autor`, `itens`, `localizacao`); na escrita, por id (`categoriaId`, `itemId`)                                       |
 
 IDs malformados em rotas ou em `categoriaId`/`itemId` retornam `400`; UUID bem formado que não existe retorna `404` nas rotas de consulta.
 
 ## Tabela de recursos
 
-Legenda de "Quem pode" (comportamento final, com login): **Qualquer** = qualquer usuário autenticado · **Morador\*** = apenas o autor do pedido · **Associação** = membro da Associação.
+Legenda de "Quem pode": **Qualquer** = qualquer usuário autenticado · **Morador\*** = apenas o autor do pedido · **Associação** = membro da Associação.
 
 | Recurso   | Método | Rota                          | O que faz                                                                 | Sucesso             | Quem pode                                 |
 | --------- | ------ | ----------------------------- | ------------------------------------------------------------------------- | ------------------- | ----------------------------------------- |
@@ -67,7 +78,7 @@ O tipo vem da **categoria** escolhida (`tipo` = `material`, `servico` ou `docume
 
 | Campo                                                     |                  Material                  |                 Serviço de máquina                  |                      Declaração                      |
 | --------------------------------------------------------- | :----------------------------------------: | :-------------------------------------------------: | :--------------------------------------------------: |
-| `categoriaId`, `titulo`, `autorId`                        |                obrigatório                 |                     obrigatório                     |                     obrigatório                      |
+| `categoriaId`, `titulo`                                   |                obrigatório                 |                     obrigatório                     |                     obrigatório                      |
 | `itens`                                                   | **1 ou mais**, com `itemId` e `quantidade` | **exatamente 1**, com `itemId`; quantidade opcional | **exatamente 1**, com `itemId` do tipo de declaração |
 | `localizacao`                                             |                  opcional                  |                   **obrigatória**                   |                    não se aplica                     |
 | `descricao` (em declaração, a finalidade), `dataDesejada` |                  opcional                  |                      opcional                       |                       opcional                       |
@@ -131,7 +142,6 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 
 ```json
 {
-  "autorId": 2,
   "categoriaId": "00000000-0000-4000-8000-000000000004",
   "titulo": "Adubo para a roça",
   "dataDesejada": "2026-12-01",
@@ -146,7 +156,6 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 
 ```json
 {
-  "autorId": 3,
   "categoriaId": "00000000-0000-4000-8000-000000000007",
   "titulo": "Rodagem do ramal de acesso",
   "descricao": "Trecho com buracos, da porteira até a casa de farinha.",
@@ -159,7 +168,6 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 
 ```json
 {
-  "autorId": 2,
   "categoriaId": "00000000-0000-4000-8000-000000000009",
   "titulo": "Declaração de morador",
   "descricao": "Para apresentar em banco.",
@@ -172,12 +180,11 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 ```json
 {
   "status": "encaminhado",
-  "observacao": "Ofício enviado à Prefeitura.",
-  "responsavelId": 1
+  "observacao": "Ofício enviado à Prefeitura."
 }
 ```
 
-`observacao` é obrigatória quando o status é `negado`. O morador só pode enviar `{ "status": "cancelado", "responsavelId": <o próprio id> }`.
+`observacao` é obrigatória quando o status é `negado`. O morador só pode enviar `{ "status": "cancelado" }` e só no próprio pedido. O responsável do histórico é o usuário da sessão.
 
 ### Histórico (`GET /api/pedidos/{id}/historico`)
 
@@ -250,6 +257,12 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 { "observacao": ["Informe o motivo ao negar um pedido."] }
 ```
 
+### Não autenticado: 401
+
+```json
+{ "detail": "Faça login para continuar." }
+```
+
 ### Sem permissão: 403
 
 ```json
@@ -281,3 +294,4 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 ```json
 { "detail": "Já existe um item com esse nome." }
 ```
+
