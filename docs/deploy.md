@@ -15,7 +15,7 @@ Crie um PostgreSQL gerenciado (Render PostgreSQL ou Supabase) e copie a **URL de
 | Campo | Valor |
 | --- | --- |
 | Repositório | `larissa-sc/mutirao`, branch `main` |
-| Build command | `npm ci && npm run build -w backend` |
+| Build command | `npm ci --include=dev && npm run build -w backend` |
 | Pre-deploy command | `npm run migration:run:prod -w backend` |
 | Start command | `npm run start:prod -w backend` |
 | Health check path | `/api/health` |
