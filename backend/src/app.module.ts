@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module.js';
 import { CategoriasModule } from './categorias/categorias.module.js';
 import { ENTIDADES } from './database/entidades.js';
 import { HealthController } from './health/health.controller.js';
@@ -37,6 +38,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         migrations: ['dist/migracoes/*.js'],
       }),
     }),
+    AuthModule,
     CategoriasModule,
     ItensModule,
     PedidosModule,

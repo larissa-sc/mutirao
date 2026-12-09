@@ -15,9 +15,10 @@ export class Usuario {
   @PrimaryGeneratedColumn()
   id: number;
 
-  // Identificador do usuário no Firebase Auth. O sistema não guarda senhas.
-  @Column({ type: 'varchar', length: 128, unique: true })
-  firebaseUid: string;
+  // Hash Argon2id da senha. `select: false`: nunca vem numa consulta comum, só
+  // quando o login pede explicitamente (addSelect). Nunca sai na API.
+  @Column({ type: 'varchar', length: 255, select: false })
+  senhaHash: string;
 
   @Column({ type: 'varchar', length: 120 })
   nome: string;

@@ -15,7 +15,8 @@ import {
   type Pagina,
 } from '../common/paginacao.js';
 import { Item } from '../itens/item.entity.js';
-import { Usuario } from '../usuarios/usuario.entity.js';
+import { PapelUsuario } from '../usuarios/papel-usuario.enum.js';
+import type { Usuario } from '../usuarios/usuario.entity.js';
 import { HistoricoStatus } from './historico-status.entity.js';
 import { Localizacao } from './localizacao.entity.js';
 import { PedidoItem } from './pedido-item.entity.js';
@@ -46,14 +47,20 @@ export class PedidosService {
     @InjectRepository(Pedido) private readonly pedidos: Repository<Pedido>,
     @InjectRepository(Categoria)
     private readonly categorias: Repository<Categoria>,
-    @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
     @InjectRepository(Item) private readonly itens: Repository<Item>,
     @InjectRepository(HistoricoStatus)
     private readonly historicos: Repository<HistoricoStatus>,
     private readonly dataSource: DataSource,
   ) {}
 
-  async listar(filtros: ListarPedidosDto): Promise<Pagina<PedidoResposta>> {
+  async listar(
+    filtros: ListarPedidosDto,
+    usuario: Usuario,
+  ): Promise<Pagina<PedidoResposta>> {
+    // O morador só enxerga os próprios pedidos, qualquer que seja a query.
+    const autorId =
+      usuario.papel === PapelUsuario.MORADOR ? usuario.id : filtros.autorId;
+
     // Um SELECT com contagem e um SELECT com todos os joins: sem N+1 ao
     // montar categoria, autor, localização e itens da página.
     const consulta = this.pedidos
@@ -75,8 +82,8 @@ export class PedidosService {
     if (filtros.tipo) {
       consulta.andWhere('c.tipo = :tipo', { tipo: filtros.tipo });
     }
-    if (filtros.autorId) {
-      consulta.andWhere('p.autorId = :autorId', { autorId: filtros.autorId });
+    if (autorId) {
+      consulta.andWhere('p.autorId = :autorId', { autorId });
     }
     if (filtros.q) {
       consulta.andWhere('(p.titulo ILIKE :q OR p.descricao ILIKE :q)', {
@@ -95,18 +102,14 @@ export class PedidosService {
     return montarPagina(lista.map(PedidoResposta.de), total, filtros);
   }
 
-  async buscarUm(id: string): Promise<PedidoResposta> {
-    return PedidoResposta.de(await this.obter(id));
+  async buscarUm(id: string, usuario: Usuario): Promise<PedidoResposta> {
+    return PedidoResposta.de(await this.obterDoUsuario(id, usuario));
   }
 
-  async criar(dto: CriarPedidoDto): Promise<PedidoResposta> {
+  async criar(dto: CriarPedidoDto, autor: Usuario): Promise<PedidoResposta> {
     const categoria = await this.categorias.findOneBy({ id: dto.categoriaId });
     if (!categoria) {
       throw erroDeCampo('categoriaId', 'Categoria não encontrada.');
-    }
-    const autor = await this.usuarios.findOneBy({ id: dto.autorId });
-    if (!autor) {
-      throw erroDeCampo('autorId', 'Usuário não encontrado.');
     }
 
     const itensDoPedido = dto.itens ?? [];
@@ -143,14 +146,16 @@ export class PedidosService {
       return salvo.id;
     });
 
-    return this.buscarUm(id);
+    return this.buscarUm(id, autor);
   }
 
   async atualizar(
     id: string,
     dto: AtualizarPedidoDto,
+    usuario: Usuario,
   ): Promise<PedidoResposta> {
-    const pedido = await this.obter(id);
+    const pedido = await this.obterDoUsuario(id, usuario);
+    this.exigirDono(pedido, usuario);
     if (pedido.status !== StatusPedido.SOLICITADO) {
       throw new ConflictException(MENSAGEM_SO_SOLICITADO);
     }
@@ -195,11 +200,12 @@ export class PedidosService {
       }
     });
 
-    return this.buscarUm(id);
+    return this.buscarUm(id, usuario);
   }
 
-  async remover(id: string): Promise<void> {
-    const pedido = await this.obter(id);
+  async remover(id: string, usuario: Usuario): Promise<void> {
+    const pedido = await this.obterDoUsuario(id, usuario);
+    this.exigirDono(pedido, usuario);
     if (pedido.status !== StatusPedido.SOLICITADO) {
       throw new ConflictException(MENSAGEM_SO_SOLICITADO);
     }
@@ -212,17 +218,13 @@ export class PedidosService {
     });
   }
 
+  // Quem muda o status é o usuário logado (fica no histórico como responsável).
   async alterarStatus(
     id: string,
     dto: AlterarStatusDto,
+    responsavel: Usuario,
   ): Promise<PedidoResposta> {
-    const pedido = await this.obter(id);
-    const responsavel = await this.usuarios.findOneBy({
-      id: dto.responsavelId,
-    });
-    if (!responsavel) {
-      throw erroDeCampo('responsavelId', 'Usuário não encontrado.');
-    }
+    const pedido = await this.obterDoUsuario(id, responsavel);
 
     const semPermissao = validarPermissao(
       dto.status,
@@ -258,19 +260,40 @@ export class PedidosService {
       );
     });
 
-    return this.buscarUm(id);
+    return this.buscarUm(id, responsavel);
   }
 
-  async historico(id: string): Promise<HistoricoResposta[]> {
-    if (!(await this.pedidos.existsBy({ id }))) {
-      throw new NotFoundException('Pedido não encontrado.');
-    }
+  async historico(id: string, usuario: Usuario): Promise<HistoricoResposta[]> {
+    await this.obterDoUsuario(id, usuario);
     const registros = await this.historicos.find({
       where: { pedidoId: id },
       relations: { responsavel: true },
       order: { id: 'ASC' },
     });
     return registros.map(HistoricoResposta.de);
+  }
+
+  // Controle de acesso por dono: pedido de outro morador responde 404, como se
+  // não existisse (não revela que o id é válido). A Associação vê todos.
+  private async obterDoUsuario(id: string, usuario: Usuario): Promise<Pedido> {
+    const pedido = await this.obter(id);
+    if (
+      usuario.papel === PapelUsuario.MORADOR &&
+      pedido.autorId !== usuario.id
+    ) {
+      throw new NotFoundException('Pedido não encontrado.');
+    }
+    return pedido;
+  }
+
+  // Reescrever ou apagar um pedido é do autor. A Associação responde ao pedido
+  // (muda o status), mas não altera o que o morador pediu.
+  private exigirDono(pedido: Pedido, usuario: Usuario): void {
+    if (pedido.autorId !== usuario.id) {
+      throw new ForbiddenException(
+        'Você não tem permissão para realizar esta operação.',
+      );
+    }
   }
 
   private async obter(id: string): Promise<Pedido> {

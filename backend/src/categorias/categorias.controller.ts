@@ -18,8 +18,13 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiCookieAuth,
+  ApiForbiddenResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Papeis } from '../auth/decoradores.js';
 import { paginaResposta } from '../common/paginacao.js';
+import { PapelUsuario } from '../usuarios/papel-usuario.enum.js';
 import {
   AtualizarCategoriaDto,
   CategoriaResposta,
@@ -31,6 +36,8 @@ import { CategoriasService } from './categorias.service.js';
 class PaginaCategorias extends paginaResposta(CategoriaResposta) {}
 
 @ApiTags('categorias')
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ description: 'Sem sessão válida' })
 @Controller('categorias')
 export class CategoriasController {
   constructor(private readonly categorias: CategoriasService) {}
@@ -50,6 +57,8 @@ export class CategoriasController {
   }
 
   @Post()
+  @Papeis(PapelUsuario.ASSOCIACAO)
+  @ApiForbiddenResponse({ description: 'Somente a Associação' })
   @HttpCode(201)
   @ApiCreatedResponse({ type: CategoriaResposta })
   @ApiConflictResponse({ description: 'Já existe uma categoria com esse nome' })
@@ -58,6 +67,8 @@ export class CategoriasController {
   }
 
   @Patch(':id')
+  @Papeis(PapelUsuario.ASSOCIACAO)
+  @ApiForbiddenResponse({ description: 'Somente a Associação' })
   @ApiOkResponse({ type: CategoriaResposta })
   @ApiNotFoundResponse({ description: 'Categoria não encontrada' })
   @ApiConflictResponse({ description: 'Nome repetido ou categoria em uso' })
@@ -69,6 +80,8 @@ export class CategoriasController {
   }
 
   @Delete(':id')
+  @Papeis(PapelUsuario.ASSOCIACAO)
+  @ApiForbiddenResponse({ description: 'Somente a Associação' })
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Categoria removida' })
   @ApiNotFoundResponse({ description: 'Categoria não encontrada' })

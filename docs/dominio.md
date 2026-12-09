@@ -31,7 +31,7 @@ Pessoa que acessa o sistema: morador/agricultor ou membro da Associação.
 | Atributo    | Tipo                      | Obrigatório | Observação                                       |
 | ----------- | ------------------------- | :---------: | ------------------------------------------------ |
 | id          | inteiro                   |     sim     | gerado                                           |
-| firebaseUid | texto                     |     sim     | único; identificador do usuário no Firebase Auth |
+| senhaHash   | texto                     |     sim     | hash Argon2id; nunca é devolvido pela API        |
 | nome        | texto                     |     sim     |                                                  |
 | email       | texto                     |     sim     | único                                            |
 | papel       | `morador` \| `associacao` |     sim     | padrão `morador`                                 |
@@ -39,9 +39,9 @@ Pessoa que acessa o sistema: morador/agricultor ou membro da Associação.
 
 **Regras**
 
-- A autenticação é feita pelo **Firebase Auth** (e-mail e senha, ou Google). O sistema não guarda nem recebe senhas. ⚠️ A decisão está sendo revista frente ao ADR de sessões do professor (ver `decisoes-tecnicas.md`); o login só entra na Etapa 3.
-- O registro de `Usuario` é criado no primeiro acesso, a partir do token. O e-mail e o `firebaseUid` são únicos.
-- Todo usuário novo é `morador`. O papel `associacao` é atribuído pela administração (T.I. da Associação).
+- A autenticação é por **sessão com cookie** e senha com **Argon2id** (ADR-01 em `decisoes-tecnicas.md`). A senha nunca é guardada nem devolvida: só o hash.
+- O `Usuario` é criado em `POST /api/auth/cadastro`. O e-mail é único (guardado em minúsculas).
+- Todo usuário novo é `morador`. O papel `associacao` é atribuído pela administração (T.I. da Associação) com o comando `associacao:criar:prod`, nunca pela API.
 
 ## Categoria
 
@@ -193,7 +193,7 @@ A pergunta que decide: _"este registro faz sentido sozinho?"_
 
 | Restrição                                                  | Regra de negócio                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- |
-| `UNIQUE (email)` e `UNIQUE (firebaseUid)`                  | Uma pessoa, uma conta                               |
+| `UNIQUE (email)`                                         | Uma pessoa, uma conta                               |
 | `UNIQUE (nome)` em Categoria e em Item                     | Sem duplicidade no catálogo                         |
 | `UNIQUE (pedidoId, itemId)`                                | O mesmo item não repete no mesmo pedido             |
 | `CHECK (quantidade > 0)`                                   | Não existe pedido de zero ou de quantidade negativa |
@@ -210,3 +210,4 @@ A pergunta que decide: _"este registro faz sentido sozinho?"_
 | **Pedido ↔ Item**         | **N-N**, resolvida em `PedidoItem` (com quantidade e unidade) |
 | Pedido → HistoricoStatus  | 1 pedido possui N registros de histórico                      |
 | Usuario → HistoricoStatus | 1 usuário faz N alterações                                    |
+
