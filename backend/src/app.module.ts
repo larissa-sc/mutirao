@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module.js';
 import { CategoriasModule } from './categorias/categorias.module.js';
@@ -8,18 +7,13 @@ import { ENTIDADES } from './database/entidades.js';
 import { HealthController } from './health/health.controller.js';
 import { ItensModule } from './itens/itens.module.js';
 import { PedidosModule } from './pedidos/pedidos.module.js';
-
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+import { configObserve, ObserveModule } from './observe.js';
 
 @Module({
   imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
-    ObserveModule.forRoot({
-      appKey: 'YOUR_APP_KEY',
-      appSecret: 'YOUR_APP_SECRET',
-      serviceId: 'backend',
-    }),
+    // Telemetria (NestJS Observe): só entra quando OBSERVE_APP_KEY e
+    // OBSERVE_APP_SECRET existem. Sem as duas, a API sobe normalmente.
+    ...(configObserve ? [ObserveModule.forRoot(configObserve)] : []),
     ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],

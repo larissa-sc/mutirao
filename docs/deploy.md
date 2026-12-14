@@ -32,6 +32,8 @@ O Render entrega HTTPS automaticamente.
 | `SESSION_SECRET` | texto aleatório com **32+ caracteres** (gere um novo; não reaproveite o de desenvolvimento) |
 | `CORS_ORIGINS` | origem(ns) do frontend, separadas por vírgula (vazio = nenhuma origem externa) |
 | `LIMITE_TENTATIVAS_LOGIN` | opcional (padrão 5 por minuto) |
+| `OBSERVE_APP_KEY` e `OBSERVE_APP_SECRET` | opcionais: chave e segredo do [NestJS Observe](https://observe.nestjs.com). O módulo de telemetria **só liga quando as duas existem**; sem elas, a API sobe normalmente |
+| `OBSERVE_SERVICE_ID` | opcional: nome do serviço no painel do Observe (padrão `mutirao-api`) |
 
 Gerar um segredo: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
 
