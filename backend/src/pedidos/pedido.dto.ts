@@ -47,7 +47,8 @@ export class ItemDoPedidoDto {
   @ApiProperty({
     format: 'uuid',
     example: '00000000-0000-4000-8000-000000000002',
-    description: 'Id do item no catálogo',
+    description:
+      'Id do item no catálogo: copie de GET /api/itens (o exemplo é só um modelo e não existe)',
   })
   @IsUUID()
   itemId: string;
@@ -77,6 +78,8 @@ export class CriarPedidoDto {
   @ApiProperty({
     format: 'uuid',
     example: '00000000-0000-4000-8000-000000000001',
+    description:
+      'Id da categoria: copie de GET /api/categorias (o exemplo é só um modelo e não existe)',
   })
   @IsUUID()
   categoriaId: string;
