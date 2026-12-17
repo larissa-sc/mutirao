@@ -47,29 +47,21 @@ export class ItemDoPedidoDto {
   @ApiProperty({
     format: 'uuid',
     example: '00000000-0000-4000-8000-000000000002',
-    description: 'Id do item no catálogo',
+    description:
+      'Id do item no catálogo: copie de GET /api/itens (o exemplo é só um modelo e não existe)',
   })
   @IsUUID()
   itemId: string;
 
   @ApiPropertyOptional({
     example: 20,
-    description: 'Obrigatória para materiais; opcional para serviços',
+    description:
+      'Obrigatória para materiais; opcional para serviços. Informe na unidade padrão do item, exibida em GET /api/itens (por exemplo, em kg se unidadePadrao for "kg"). A unidade é preenchida pela API e não deve ser enviada.',
   })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
   quantidade?: number;
-
-  @ApiPropertyOptional({
-    example: 'kg',
-    description:
-      'Para material (ou serviço com quantidade), se omitida usa a unidade padrão; não se aplica a declaração',
-  })
-  @IsOptional()
-  @IsString()
-  @Length(1, 30)
-  unidade?: string;
 }
 
 // O autor do pedido é sempre o usuário logado: não vem no corpo.
@@ -77,6 +69,8 @@ export class CriarPedidoDto {
   @ApiProperty({
     format: 'uuid',
     example: '00000000-0000-4000-8000-000000000001',
+    description:
+      'Id da categoria: copie de GET /api/categorias (o exemplo é só um modelo e não existe)',
   })
   @IsUUID()
   categoriaId: string;
