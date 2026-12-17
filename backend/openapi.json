@@ -1088,7 +1088,8 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 128,
-            "description": "Pelo menos 8 caracteres, com letras e números"
+            "description": "Pelo menos 8 caracteres, com letras e números",
+            "example": "Mutirao2026"
           }
         },
         "required": [
@@ -1132,7 +1133,8 @@
             "example": "maria@exemplo.com"
           },
           "senha": {
-            "type": "string"
+            "type": "string",
+            "example": "Mutirao2026"
           }
         },
         "required": [
@@ -1559,17 +1561,12 @@
             "type": "string",
             "format": "uuid",
             "example": "00000000-0000-4000-8000-000000000002",
-            "description": "Id do item no catálogo"
+            "description": "Id do item no catálogo: copie de GET /api/itens (o exemplo é só um modelo e não existe)"
           },
           "quantidade": {
             "type": "number",
             "example": 20,
-            "description": "Obrigatória para materiais; opcional para serviços"
-          },
-          "unidade": {
-            "type": "string",
-            "example": "kg",
-            "description": "Para material (ou serviço com quantidade), se omitida usa a unidade padrão; não se aplica a declaração"
+            "description": "Obrigatória para materiais; opcional para serviços. Informe na unidade padrão do item, exibida em GET /api/itens (por exemplo, em kg se unidadePadrao for \"kg\"). A unidade é preenchida pela API e não deve ser enviada."
           }
         },
         "required": [
@@ -1582,7 +1579,8 @@
           "categoriaId": {
             "type": "string",
             "format": "uuid",
-            "example": "00000000-0000-4000-8000-000000000001"
+            "example": "00000000-0000-4000-8000-000000000001",
+            "description": "Id da categoria: copie de GET /api/categorias (o exemplo é só um modelo e não existe)"
           },
           "titulo": {
             "type": "string",

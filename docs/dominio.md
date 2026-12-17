@@ -126,7 +126,7 @@ Associa um item ao pedido e registra quantidade/unidade quando aplicáveis.
 | pedidoId   | UUID           |                              sim                              | → Pedido                                                                                  |
 | itemId     | UUID           |                              sim                              | → Item                                                                                    |
 | quantidade | decimal (12,2) |   material: sim · serviço: não · declaração: não se aplica    | quando informada, maior que zero (`CHECK` no banco)                                       |
-| unidade    | texto (até 30) | material: sim · serviço: opcional · declaração: não se aplica | para material (e serviço com quantidade), se omitida na API usa a `unidadePadrao` do item |
+| unidade    | texto (até 30) | material: sim · serviço: opcional · declaração: não se aplica | preenchida pela API com a `unidadePadrao` do item quando há quantidade; não é enviada pelo cliente |
 
 **Regras**
 
@@ -210,4 +210,3 @@ A pergunta que decide: _"este registro faz sentido sozinho?"_
 | **Pedido ↔ Item**         | **N-N**, resolvida em `PedidoItem` (com quantidade e unidade) |
 | Pedido → HistoricoStatus  | 1 pedido possui N registros de histórico                      |
 | Usuario → HistoricoStatus | 1 usuário faz N alterações                                    |
-

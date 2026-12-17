@@ -328,7 +328,7 @@ export class PedidosService {
     }
   }
 
-  // Confere o catálogo e completa a unidade com a padrão do item.
+  // Confere o catálogo e usa sua unidade padrão quando há quantidade.
   private async montarLinhas(
     itens: ItemDoPedidoDto[],
     categoriaId: string,
@@ -372,8 +372,9 @@ export class PedidosService {
       unidade:
         tipo === TipoCategoria.DOCUMENTO
           ? null
-          : (i.unidade ??
-            (i.quantidade == null ? null : porId.get(i.itemId)!.unidadePadrao)),
+          : i.quantidade == null
+            ? null
+            : porId.get(i.itemId)!.unidadePadrao,
     }));
   }
 }

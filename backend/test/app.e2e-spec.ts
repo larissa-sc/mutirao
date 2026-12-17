@@ -159,6 +159,16 @@ describe('API (e2e)', () => {
       .send({ categoriaId: cat.body.id, titulo: 'Sem itens' })
       .expect(400);
 
+    const unidadeEnviada = await mor
+      .post('/api/pedidos')
+      .send({
+        categoriaId: cat.body.id,
+        titulo: 'Unidade enviada pelo morador',
+        itens: [{ itemId: item.body.id, quantidade: 1, unidade: 'litro' }],
+      })
+      .expect(400);
+    expect(unidadeEnviada.body).toHaveProperty('itens.0.unidade');
+
     const pedido = await mor
       .post('/api/pedidos')
       .send({
@@ -178,6 +188,14 @@ describe('API (e2e)', () => {
       quantidade: 12.5,
       unidade: 'kg',
     });
+
+    const unidadeAlterada = await mor
+      .patch(`/api/pedidos/${pedido.body.id}`)
+      .send({
+        itens: [{ itemId: item.body.id, quantidade: 12.5, unidade: 'litro' }],
+      })
+      .expect(400);
+    expect(unidadeAlterada.body).toHaveProperty('itens.0.unidade');
 
     const filtrado = await adm
       .get(`/api/pedidos?autorId=${morador.id}&status=solicitado&tipo=material`)

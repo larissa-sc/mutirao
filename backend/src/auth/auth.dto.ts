@@ -18,6 +18,7 @@ export class CadastrarDto {
     minLength: 8,
     maxLength: 128,
     description: 'Pelo menos 8 caracteres, com letras e números',
+    example: 'Mutirao2026',
   })
   @IsString()
   @Length(8, 128)
@@ -33,7 +34,7 @@ export class LoginDto {
   @Length(3, 255)
   email: string;
 
-  @ApiProperty()
+  @ApiProperty({ example: 'Mutirao2026' })
   @IsString()
   @Length(1, 128)
   senha: string;

@@ -83,7 +83,7 @@ O tipo vem da **categoria** escolhida (`tipo` = `material`, `servico` ou `docume
 | `localizacao`                                             |                  opcional                  |                   **obrigatória**                   |                    não se aplica                     |
 | `descricao` (em declaração, a finalidade), `dataDesejada` |                  opcional                  |                      opcional                       |                       opcional                       |
 
-Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catálogo. Em serviço, quantidade e unidade podem ser omitidas; se a quantidade for informada, a unidade omitida usa a unidade padrão. Declarações não têm quantidade nem unidade. Cada item pertence a uma categoria e não pode ser usado em pedido de outra categoria. O mesmo item não pode se repetir no mesmo pedido.
+O cliente não envia `unidade` no pedido. Em materiais, a quantidade é interpretada na `unidadePadrao` do item no catálogo; em serviços, quando há quantidade, a API também usa a unidade padrão. Consulte `GET /api/itens` para ver essa unidade antes de informar a quantidade. A resposta do pedido inclui a unidade usada. Serviços podem omitir quantidade; declarações não têm quantidade nem unidade. Cada item pertence a uma categoria e não pode ser usado em pedido de outra categoria. O mesmo item não pode se repetir no mesmo pedido.
 
 ## Estados de status do pedido
 
@@ -147,7 +147,7 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
   "dataDesejada": "2026-12-01",
   "itens": [
     { "itemId": "00000000-0000-4000-8000-000000000005", "quantidade": 10 },
-    { "itemId": "00000000-0000-4000-8000-000000000006", "quantidade": 5.5, "unidade": "saco" }
+    { "itemId": "00000000-0000-4000-8000-000000000006", "quantidade": 5.5 }
   ]
 }
 ```
@@ -294,4 +294,3 @@ Em materiais, `unidade` é opcional: se omitida, usa a `unidadePadrao` do catál
 ```json
 { "detail": "Já existe um item com esse nome." }
 ```
-
