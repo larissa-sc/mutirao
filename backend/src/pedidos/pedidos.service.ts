@@ -99,7 +99,11 @@ export class PedidosService {
       .take(filtros.pageSize)
       .getManyAndCount();
 
-    return montarPagina(lista.map(PedidoResposta.de), total, filtros);
+    return montarPagina(
+      lista.map((pedido) => PedidoResposta.de(pedido)),
+      total,
+      filtros,
+    );
   }
 
   async buscarUm(id: string, usuario: Usuario): Promise<PedidoResposta> {
@@ -270,7 +274,7 @@ export class PedidosService {
       relations: { responsavel: true },
       order: { id: 'ASC' },
     });
-    return registros.map(HistoricoResposta.de);
+    return registros.map((registro) => HistoricoResposta.de(registro));
   }
 
   // Controle de acesso por dono: pedido de outro morador responde 404, como se

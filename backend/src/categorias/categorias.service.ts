@@ -46,7 +46,11 @@ export class CategoriasService {
       .take(filtros.pageSize)
       .getManyAndCount();
 
-    return montarPagina(lista.map(CategoriaResposta.de), total, filtros);
+    return montarPagina(
+      lista.map((categoria) => CategoriaResposta.de(categoria)),
+      total,
+      filtros,
+    );
   }
 
   async buscarUm(id: string): Promise<CategoriaResposta> {

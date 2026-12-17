@@ -42,7 +42,11 @@ export class ItensService {
       .take(filtros.pageSize)
       .getManyAndCount();
 
-    return montarPagina(lista.map(ItemResposta.de), total, filtros);
+    return montarPagina(
+      lista.map((item) => ItemResposta.de(item)),
+      total,
+      filtros,
+    );
   }
 
   async buscarUm(id: string): Promise<ItemResposta> {

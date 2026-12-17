@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { PapelUsuario } from '../src/usuarios/papel-usuario.enum.js';
 import {
@@ -17,7 +18,7 @@ describe('Status do pedido e histórico (e2e)', () => {
   let app: INestApplication;
   let ds: DataSource;
   const criados = novoRegistro();
-  const sufixo = Date.now().toString(36);
+  const sufixo = randomUUID();
   let contador = 0;
   const unico = (base: string) => `${base} ${sufixo} ${++contador}`;
 
