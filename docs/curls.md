@@ -1,6 +1,6 @@
-# Guia de teste da API (curls)
+# Guia de teste da API (curl)
 
-Como subir o sistema, rodar os testes automatizados e testar a API na mão com `curl`, incluindo o roteiro de demonstração da Etapa 2 com o resultado esperado de cada passo.
+Como subir o sistema, rodar os testes automatizados e testar a API com `curl`, incluindo exemplos de autenticação por sessão e o resultado esperado de cada passo.
 
 - Documentação interativa (Swagger): http://localhost:3000/api/docs
 - Contrato completo das rotas: [contrato-api.md](contrato-api.md)
@@ -48,13 +48,18 @@ npm run seed -w backend
 
 Usados nos exemplos abaixo (os ids valem para um banco recém-criado).
 
-**Usuários** (o login só entra na Etapa 3; por enquanto o id vai no corpo da requisição)
+**Usuários de exemplo** (as senhas são definidas localmente em `SEED_SENHA`; o autor e o responsável pelas ações são obtidos da sessão)
 
-| id | Nome | Papel |
+| E-mail | Nome | Papel |
 | --- | --- | --- |
-| 1 | José Amaro | associação |
-| 2 | Maria Silva | morador |
-| 3 | João Santos | morador |
+| `jose.amaro@exemplo.local` | José Amaro | associação |
+| `maria.silva@exemplo.local` | Maria Silva | morador |
+| `joao.santos@exemplo.local` | João Santos | morador |
+
+Essas contas são apenas dados fictícios para testar o ambiente local. Um
+morador pode criar a própria conta com `POST /api/auth/cadastro`; o cadastro
+público cria uma conta com papel `morador` e já inicia a sessão. Não rode o seed
+em produção: ele cria usuários e dados de demonstração.
 
 **Categorias**
 
@@ -91,20 +96,62 @@ Usados nos exemplos abaixo (os ids valem para um banco recém-criado).
 | Maria | declaração | atendido |
 | João | material (enxadas) | negado |
 
-IDs de Categoria, Item e Pedido são UUIDs gerados pelo banco, não números
-sequenciais. Os comandos abaixo localizam os registros do seed pelo nome:
+### Entrar e guardar as sessões
+
+O seed local cria os usuários de exemplo com a senha definida em `SEED_SENHA` no
+arquivo `backend/.env`. Leia essa senha no terminal; não a publique nem a use em
+produção. Execute os comandos abaixo no mesmo terminal Git Bash que será usado
+para os exemplos seguintes:
 
 ```bash
-CATEGORIA_ADUBO=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo').id")
-CATEGORIA_FERRAMENTAS=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Ferramentas').id")
-CATEGORIA_PATROL=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Serviço de patrol').id")
-CATEGORIA_DECLARACAO=$(curl -s http://localhost:3000/api/categorias | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Declaração').id")
-ITEM_ADUBO=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo orgânico').id")
-ITEM_ADUBO_NPK=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo NPK').id")
-ITEM_ENXADA=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Enxada').id")
-ITEM_FOICE=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Foice').id")
-ITEM_PATROL=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Serviço de patrol').id")
-ITEM_DECLARACAO=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Declaração de morador').id")
+BASE_URL=http://localhost:3000/api
+read -s -p "Digite SEED_SENHA: " SEED_SENHA
+printf '\n'
+COOKIE_ASSOCIACAO=$(mktemp)
+COOKIE_MORADOR=$(mktemp)
+COOKIE_OUTRO_MORADOR=$(mktemp)
+
+curl -s -c "$COOKIE_ASSOCIACAO" -b "$COOKIE_ASSOCIACAO" \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"jose.amaro@exemplo.local\",\"senha\":\"$SEED_SENHA\"}" \
+  "$BASE_URL/auth/login"
+
+curl -s -c "$COOKIE_MORADOR" -b "$COOKIE_MORADOR" \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"maria.silva@exemplo.local\",\"senha\":\"$SEED_SENHA\"}" \
+  "$BASE_URL/auth/login"
+
+curl -s -c "$COOKIE_OUTRO_MORADOR" -b "$COOKIE_OUTRO_MORADOR" \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"joao.santos@exemplo.local\",\"senha\":\"$SEED_SENHA\"}" \
+  "$BASE_URL/auth/login"
+```
+
+Cada login deve retornar **200**. O cookie `mutirao.sid` é salvo em cada arquivo
+temporário e enviado nas chamadas autenticadas. Para simplificar os exemplos:
+
+```bash
+api_associacao() { curl -s -b "$COOKIE_ASSOCIACAO" "$@"; }
+api_morador() { curl -s -b "$COOKIE_MORADOR" "$@"; }
+api_outro_morador() { curl -s -b "$COOKIE_OUTRO_MORADOR" "$@"; }
+MORADOR_ID=$(api_morador "$BASE_URL/auth/eu" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).id")
+```
+
+Os IDs de Categoria, Item e Pedido são UUIDs gerados pelo banco. As consultas
+abaixo localizam as categorias e os itens do seed pelo nome; mantenha a sessão
+da Associação ativa:
+
+```bash
+CATEGORIA_ADUBO=$(api_associacao "$BASE_URL/categorias" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo').id")
+CATEGORIA_FERRAMENTAS=$(api_associacao "$BASE_URL/categorias" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Ferramentas').id")
+CATEGORIA_PATROL=$(api_associacao "$BASE_URL/categorias" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Serviço de patrol').id")
+CATEGORIA_DECLARACAO=$(api_associacao "$BASE_URL/categorias" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Declaração').id")
+ITEM_ADUBO=$(api_associacao "$BASE_URL/itens" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo orgânico').id")
+ITEM_ADUBO_NPK=$(api_associacao "$BASE_URL/itens" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Adubo NPK').id")
+ITEM_ENXADA=$(api_associacao "$BASE_URL/itens" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Enxada').id")
+ITEM_FOICE=$(api_associacao "$BASE_URL/itens" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Foice').id")
+ITEM_PATROL=$(api_associacao "$BASE_URL/itens" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Serviço de patrol').id")
+ITEM_DECLARACAO=$(api_associacao "$BASE_URL/itens" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).results.find(x => x.nome === 'Declaração de morador').id")
 ```
 
 ---
@@ -112,15 +159,15 @@ ITEM_DECLARACAO=$(curl -s http://localhost:3000/api/itens | node -pe "JSON.parse
 ## 3. Testes automatizados
 
 ```bash
-npm run test -w backend        # unitários (51), sem banco
-npm run test:e2e -w backend    # ponta a ponta (8), exige docker compose up e migration:run
+npm run test -w backend        # testes unitários, sem banco
+npm run test:e2e -w backend    # testes ponta a ponta; exige o PostgreSQL e as migrações
 ```
 
 Os unitários cobrem as entidades e relações, as regras de status, as regras por tipo de pedido, a validação dos DTOs e a paginação. Os e2e passam pela API real e pelo PostgreSQL.
 
 ---
 
-## 4. Roteiro de demonstração (Etapa 2)
+## 4. Roteiro de demonstração (API autenticada)
 
 Siga na ordem, com o banco recém-criado pelo seed. Cada passo mostra o status esperado.
 
@@ -131,7 +178,7 @@ Está na seção 1. O resultado esperado do `migration:run` é `Migration ... ha
 ### 4.2 Listar
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/pedidos?pageSize=5"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/pedidos?pageSize=5"
 ```
 
 Esperado: **200**, `count` 4, com a lista de pedidos do seed.
@@ -141,13 +188,13 @@ Esperado: **200**, `count` 4, com a lista de pedidos do seed.
 Guarda o id do pedido criado na variável `ID`.
 
 ```bash
-ID=$(curl -s -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"Adubo para a roca","itens":[{"itemId":"'"$ITEM_ADUBO"'","quantidade":10},{"itemId":"'"$ITEM_ADUBO_NPK"'","quantidade":5.5,"unidade":"saco"}]}' | grep -oE '"id":"[[:xdigit:]-]+"' | head -1 | cut -d'"' -f4); echo "pedido criado: $ID"
+ID=$(api_morador -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"Adubo para a roca","itens":[{"itemId":"'"$ITEM_ADUBO"'","quantidade":10},{"itemId":"'"$ITEM_ADUBO_NPK"'","quantidade":5.5}]}' | grep -oE '"id":"[[:xdigit:]-]+"' | head -1 | cut -d'"' -f4); echo "pedido criado: $ID"
 ```
 
 Esperado: um UUID (o id). O status HTTP é **201**; para ver a resposta completa:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID
+api_morador -w "\nHTTP %{http_code}\n" "$BASE_URL/pedidos/$ID"
 ```
 
 ### 4.4 Entradas inválidas respondem 400
@@ -155,7 +202,7 @@ curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID
 Material sem itens:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"Material sem itens"}'
+api_morador -w "\nHTTP %{http_code}\n" -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"Material sem itens"}'
 ```
 
 Esperado: **400** `{"itens":["Informe ao menos um item para pedidos de material."]}`.
@@ -163,7 +210,7 @@ Esperado: **400** `{"itens":["Informe ao menos um item para pedidos de material.
 Serviço sem localização:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":3,"categoriaId":"'"$CATEGORIA_PATROL"'","titulo":"Patrol sem local","itens":[{"itemId":"'"$ITEM_PATROL"'"}]}'
+api_morador -w "\nHTTP %{http_code}\n" -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_PATROL"'","titulo":"Patrol sem local","itens":[{"itemId":"'"$ITEM_PATROL"'"}]}'
 ```
 
 Esperado: **400** `{"localizacao":["Informe a localização para pedidos de serviço de máquina."]}`.
@@ -171,7 +218,7 @@ Esperado: **400** `{"localizacao":["Informe a localização para pedidos de serv
 Campo que não existe, título vazio e quantidade negativa:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"","admin":true,"itens":[{"itemId":"'"$ITEM_ADUBO"'","quantidade":-2}]}'
+api_morador -w "\nHTTP %{http_code}\n" -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"","admin":true,"itens":[{"itemId":"'"$ITEM_ADUBO"'","quantidade":-2}]}'
 ```
 
 Esperado: **400**, com mensagens em português nos três campos:
@@ -189,27 +236,27 @@ Esperado: **400**, com mensagens em português nos três campos:
 O morador não analisa o pedido (403):
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID/status -H "Content-Type: application/json" -d '{"status":"emAnalise","responsavelId":2}'
+api_morador -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID/status" -H "Content-Type: application/json" -d '{"status":"emAnalise"}'
 ```
 
 A Associação coloca em análise (200), aprova (200) e atende (200):
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID/status -H "Content-Type: application/json" -d '{"status":"emAnalise","responsavelId":1}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID/status" -H "Content-Type: application/json" -d '{"status":"emAnalise"}'
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID/status -H "Content-Type: application/json" -d '{"status":"aprovado","responsavelId":1,"observacao":"Adubo separado"}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID/status" -H "Content-Type: application/json" -d '{"status":"aprovado","observacao":"Adubo separado"}'
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID/status -H "Content-Type: application/json" -d '{"status":"atendido","responsavelId":1}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID/status" -H "Content-Type: application/json" -d '{"status":"atendido"}'
 ```
 
 Voltar de um estado final é inválido (400):
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID/status -H "Content-Type: application/json" -d '{"status":"emAnalise","responsavelId":1}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID/status" -H "Content-Type: application/json" -d '{"status":"emAnalise"}'
 ```
 
 Esperado: **400** `{"status":["Não é possível mudar de \"atendido\" para \"emAnalise\"."]}`.
@@ -217,7 +264,7 @@ Esperado: **400** `{"status":["Não é possível mudar de \"atendido\" para \"em
 Histórico do pedido (200, com as 4 mudanças):
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID/historico
+api_morador -w "\nHTTP %{http_code}\n" "$BASE_URL/pedidos/$ID/historico"
 ```
 
 ### 4.6 Alterar e apagar só enquanto "solicitado"
@@ -225,41 +272,41 @@ curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID/histori
 O pedido atendido não muda nem some (409):
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID -H "Content-Type: application/json" -d '{"titulo":"tarde demais"}'
+api_morador -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID" -H "Content-Type: application/json" -d '{"titulo":"tarde demais"}'
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X DELETE http://localhost:3000/api/pedidos/$ID
+api_morador -w "\nHTTP %{http_code}\n" -X DELETE "$BASE_URL/pedidos/$ID"
 ```
 
 Um pedido novo, ainda "solicitado": altera (200), apaga (204) e depois não existe mais (404).
 
 ```bash
-ID2=$(curl -s -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_FERRAMENTAS"'","titulo":"Foice para a roca","itens":[{"itemId":"'"$ITEM_FOICE"'","quantidade":2}]}' | grep -oE '"id":"[[:xdigit:]-]+"' | head -1 | cut -d'"' -f4); echo "pedido criado: $ID2"
+ID2=$(api_morador -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_FERRAMENTAS"'","titulo":"Foice para a roca","itens":[{"itemId":"'"$ITEM_FOICE"'","quantidade":2}]}' | grep -oE '"id":"[[:xdigit:]-]+"' | head -1 | cut -d'"' -f4); echo "pedido criado: $ID2"
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/$ID2 -H "Content-Type: application/json" -d '{"titulo":"Foices e enxadas","itens":[{"itemId":"'"$ITEM_FOICE"'","quantidade":2},{"itemId":"'"$ITEM_ENXADA"'","quantidade":3}]}'
+api_morador -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID2" -H "Content-Type: application/json" -d '{"titulo":"Foices e enxadas","itens":[{"itemId":"'"$ITEM_FOICE"'","quantidade":2},{"itemId":"'"$ITEM_ENXADA"'","quantidade":3}]}'
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X DELETE http://localhost:3000/api/pedidos/$ID2
+api_morador -w "\nHTTP %{http_code}\n" -X DELETE "$BASE_URL/pedidos/$ID2"
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" http://localhost:3000/api/pedidos/$ID2
+api_morador -w "\nHTTP %{http_code}\n" "$BASE_URL/pedidos/$ID2"
 ```
 
 ### 4.7 Paginação com teto de tamanho
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/itens?page=1&pageSize=2"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/itens?page=1&pageSize=2"
 ```
 
 Esperado: **200**, `page` 1, `pageSize` 2, `totalPages` 5 (9 itens).
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/itens?pageSize=1000"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/itens?pageSize=1000"
 ```
 
 Esperado: **400** `{"pageSize":["Deve ser no máximo 100."]}`.
@@ -271,41 +318,41 @@ Esperado: **400** `{"pageSize":["Deve ser no máximo 100."]}`.
 ### Consultas e filtros
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/pedidos?tipo=servico&status=encaminhado"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/pedidos?tipo=servico&status=encaminhado"
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/pedidos?autorId=2&ordering=dataCriacao"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/pedidos?autorId=$MORADOR_ID&ordering=dataCriacao"
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/pedidos?q=ramal"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/pedidos?q=ramal"
 ```
 
 A busca `q` olha o título e a descrição do pedido (aqui acha a rodagem do ramal do seed).
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/categorias?tipo=servico"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/categorias?tipo=servico"
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" "http://localhost:3000/api/itens?q=adubo"
+api_associacao -w "\nHTTP %{http_code}\n" "$BASE_URL/itens?q=adubo"
 ```
 
 ### Pedido de serviço de máquina (exige localização)
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":3,"categoriaId":"'"$CATEGORIA_PATROL"'","titulo":"Rodagem do ramal norte","descricao":"Trecho com buracos","itens":[{"itemId":"'"$ITEM_PATROL"'"}],"localizacao":{"latitude":-8.12,"longitude":-34.98}}'
+api_morador -w "\nHTTP %{http_code}\n" -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_PATROL"'","titulo":"Rodagem do ramal norte","descricao":"Trecho com buracos","itens":[{"itemId":"'"$ITEM_PATROL"'"}],"localizacao":{"latitude":-8.12,"longitude":-34.98}}'
 ```
 
 Encaminhar à Prefeitura (só serviço), depois de colocar em análise:
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/<id>/status -H "Content-Type: application/json" -d '{"status":"emAnalise","responsavelId":1}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/<id>/status" -H "Content-Type: application/json" -d '{"status":"emAnalise"}'
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/<id>/status -H "Content-Type: application/json" -d '{"status":"encaminhado","responsavelId":1,"observacao":"Oficio enviado a Prefeitura"}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/<id>/status" -H "Content-Type: application/json" -d '{"status":"encaminhado","observacao":"Oficio enviado a Prefeitura"}'
 ```
 
 Aprovar um serviço é inválido (400): serviço é encaminhado, não aprovado.
@@ -313,41 +360,55 @@ Aprovar um serviço é inválido (400): serviço é encaminhado, não aprovado.
 ### Pedido de declaração (com tipo de declaração e sem localização)
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/pedidos -H "Content-Type: application/json" -d '{"autorId":2,"categoriaId":"'"$CATEGORIA_DECLARACAO"'","titulo":"Declaracao de morador","descricao":"Para apresentar em banco","itens":[{"itemId":"'"$ITEM_DECLARACAO"'"}]}'
+api_morador -w "\nHTTP %{http_code}\n" -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_DECLARACAO"'","titulo":"Declaracao de morador","descricao":"Para apresentar em banco","itens":[{"itemId":"'"$ITEM_DECLARACAO"'"}]}'
 ```
 
 ### Negar exige o motivo
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/<id>/status -H "Content-Type: application/json" -d '{"status":"negado","responsavelId":1}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/<id>/status" -H "Content-Type: application/json" -d '{"status":"negado"}'
 ```
 
 Esperado: **400** `{"observacao":["Informe o motivo ao negar um pedido."]}`. Com `"observacao":"Sem estoque neste mes"` passa (200).
 
 ### O morador cancela o próprio pedido
 
+Crie um pedido novo para testar o cancelamento:
+
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/pedidos/<id>/status -H "Content-Type: application/json" -d '{"status":"cancelado","responsavelId":2}'
+ID_CANCELAMENTO=$(api_morador -X POST "$BASE_URL/pedidos" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_ADUBO"'","titulo":"Pedido para testar cancelamento","itens":[{"itemId":"'"$ITEM_ADUBO"'","quantidade":1}]}' | grep -oE '"id":"[[:xdigit:]-]+"' | head -1 | cut -d'"' -f4); echo "pedido criado: $ID_CANCELAMENTO"
 ```
 
-Só vale para o autor e enquanto o pedido está "solicitado" ou "emAnalise". Outro morador (`responsavelId` 3) recebe **403**.
+Outro morador não consegue cancelar esse pedido (404):
+
+```bash
+api_outro_morador -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID_CANCELAMENTO/status" -H "Content-Type: application/json" -d '{"status":"cancelado"}'
+```
+
+O autor cancela o próprio pedido (200):
+
+```bash
+api_morador -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/pedidos/$ID_CANCELAMENTO/status" -H "Content-Type: application/json" -d '{"status":"cancelado"}'
+```
+
+Só vale para o autor e enquanto o pedido está `solicitado` ou `emAnalise`. Para outro morador, a API responde **404** para não revelar que o pedido existe.
 
 ### Categorias e itens (CRUD)
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/categorias -H "Content-Type: application/json" -d '{"nome":"Mudas","tipo":"material"}'
+api_associacao -w "\nHTTP %{http_code}\n" -X POST "$BASE_URL/categorias" -H "Content-Type: application/json" -d '{"nome":"Mudas","tipo":"material"}'
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X PATCH http://localhost:3000/api/categorias/<id> -H "Content-Type: application/json" -d '{"nome":"Mudas de fruteiras"}'
+api_associacao -w "\nHTTP %{http_code}\n" -X PATCH "$BASE_URL/categorias/<id>" -H "Content-Type: application/json" -d '{"nome":"Mudas de fruteiras"}'
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X DELETE http://localhost:3000/api/categorias/<id>
+api_associacao -w "\nHTTP %{http_code}\n" -X DELETE "$BASE_URL/categorias/<id>"
 ```
 
 ```bash
-curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:3000/api/itens -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_FERRAMENTAS"'","nome":"Pulverizador costal","unidadePadrao":"unidade"}'
+api_associacao -w "\nHTTP %{http_code}\n" -X POST "$BASE_URL/itens" -H "Content-Type: application/json" -d '{"categoriaId":"'"$CATEGORIA_FERRAMENTAS"'","nome":"Pulverizador costal","unidadePadrao":"unidade"}'
 ```
 
 Repetir o mesmo nome dá **409**. Apagar uma categoria com pedidos ou itens de catálogo, ou mudar seu tipo enquanto tem itens, dá **409**. Um item só pode ser usado por pedidos de sua categoria; mover um item já pedido para outra categoria também dá **409**.
